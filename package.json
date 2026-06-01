@@ -1,0 +1,47 @@
+{
+  "name": "matlogg",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:phone": "vite --host --mode https",
+    "typecheck": "tsc && tsc -p worker && tsc -p scripts",
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck",
+    "build": "pnpm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "foods": "node scripts/import-matvaretabellen.ts",
+    "icons": "pwa-assets-generator"
+  },
+  "dependencies": {
+    "barcode-detector": "^3.2.5",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "preact": "^11.2.0",
+    "zxing-wasm": "^3.1.8"
+  },
+  "devDependencies": {
+    "@babel/core": "^8.1.4",
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.11",
+    "@vite-pwa/assets-generator": "^2.0.0",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "fake-indexeddb": "^6.2.8",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-window": "^7.4.1"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.23.0"
+}
