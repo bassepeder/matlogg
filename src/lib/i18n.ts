@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
+import portionNamesEn from './portion-names.en.json';
+
 export type Lang = 'en' | 'nb';
 export type LangSetting = 'auto' | Lang;
 
@@ -1224,7 +1226,7 @@ export function t(key: MessageKey, vars?: Record<string, string | number>): stri
   return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
 }
 
-const PORTIONS_EN: Record<string, string> = {};
+const PORTIONS_EN: Record<string, string> = portionNamesEn;
 const BUILT_IN_UNITS: Record<string, MessageKey> = {
   package: 'unit.package',
   serving: 'unit.serving',
