@@ -1,0 +1,102 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f5f2, #0e1110);
+  --surface: light-dark(#ffffff, #181d1b);
+  --surface-2: light-dark(#eceeea, #232a27);
+  --text: light-dark(#1a1d1b, #e7ebe8);
+  --muted: light-dark(#687069, #98a19c);
+  --border: light-dark(#e3e6e1, #2a312e);
+  --primary: light-dark(#0f766e, #2dd4bf);
+  --primary-contrast: light-dark(#ffffff, #05231f);
+  --primary-soft: light-dark(#d8efeb, #113832);
+  --danger: light-dark(#c2410c, #fb923c);
+  --kcal: light-dark(#0f766e, #2dd4bf);
+  --protein: light-dark(#2563eb, #60a5fa);
+  --carbs: light-dark(#c77700, #fbbf24);
+  --fat: light-dark(#d02a7d, #f472b6);
+  --radius: 16px;
+  --shadow: 0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent), 0 2px 10px light-dark(rgb(0 0 0 / 0.04), transparent);
+  --nav-h: 62px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --kb: 0px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    16px/1.4 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+a {
+  color: var(--primary);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+input,
+select,
+textarea {
+  scroll-margin-top: 80px;
+  scroll-margin-bottom: 110px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
