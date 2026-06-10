@@ -76,10 +76,13 @@ export async function recentFoods(scanLimit = 500): Promise<RecentFood[]> {
       if (seen.entry.group && !entry.group) seen.entry = entry;
     }
   }
-  // Entries don't store the product image, so take it from the saved food.
+  // The saved food may have changed since it was logged.
   const list = [...byFood.values()];
   const foods = await db.foods.bulkGet(list.map((r) => r.entry.foodId));
-  return list.map((r, i) => (foods[i]?.image ? { ...r, image: foods[i].image } : r));
+  return list.map((r, i) => {
+    const f = foods[i];
+    return f ? { ...r, entry: { ...r.entry, name: f.name, brand: f.brand, per100: f.per100 }, image: f.image } : r;
+  });
 }
 
 export async function recipeUsage(scanLimit = 3000): Promise<Map<string, number>> {
