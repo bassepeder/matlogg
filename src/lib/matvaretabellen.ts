@@ -43,6 +43,9 @@ export interface MvtTable {
 }
 
 let pending: Promise<MvtTable> | null = null;
+let loaded: MvtTable | undefined;
+
+export const loadedMatvaretabellen = () => loaded;
 
 export function loadMatvaretabellen(): Promise<MvtTable> {
   pending ??= fetch(`${import.meta.env.BASE_URL}data/matvaretabellen.json`)
@@ -52,7 +55,8 @@ export function loadMatvaretabellen(): Promise<MvtTable> {
     })
     .then((data) => {
       const foods = data.foods.map(fromMvtRow);
-      return { foods, byId: new Map(foods.map((f) => [f.id, f])), fetchedAt: data.fetchedAt };
+      loaded = { foods, byId: new Map(foods.map((f) => [f.id, f])), fetchedAt: data.fetchedAt };
+      return loaded;
     })
     .catch((err) => {
       pending = null;

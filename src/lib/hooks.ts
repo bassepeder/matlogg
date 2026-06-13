@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 
 import { todayISO } from './dates';
 import { DEFAULT_SETTINGS, getSettings } from './db';
-import { loadMatvaretabellen, type MvtTable } from './matvaretabellen';
-import { DEFAULT_MEALS, type Meal, type Settings } from './types';
+import { loadedMatvaretabellen, loadMatvaretabellen, type MvtTable } from './matvaretabellen';
+import { mealsOf, type Meal, type Settings } from './types';
 
 let lastSettings: Settings | undefined;
 
@@ -40,7 +40,7 @@ export function useToday(): string {
 }
 
 export function useMatvaretabellen(): { table?: MvtTable; error?: string } {
-  const [state, setState] = useState<{ table?: MvtTable; error?: string }>({});
+  const [state, setState] = useState<{ table?: MvtTable; error?: string }>(() => ({ table: loadedMatvaretabellen() }));
   useEffect(() => {
     let alive = true;
     loadMatvaretabellen().then(
