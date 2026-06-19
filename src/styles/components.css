@@ -137,6 +137,71 @@
   font-weight: 600;
 }
 
+.summary-more {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--surface-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.summary-more svg {
+  transform: rotate(90deg);
+  transition: transform 0.15s;
+}
+
+.summary-more[aria-expanded='true'] svg {
+  transform: rotate(-90deg);
+}
+
+.summary-extra {
+  margin: 8px 0 -6px;
+  font-size: 14px;
+}
+
+.summary-extra > div:first-child {
+  border-top: 0;
+}
+
+.summary-extra > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--surface-2);
+}
+
+.summary-extra.pinned {
+  margin-top: 14px;
+}
+
+.summary-extra.pinned > div {
+  padding: 8px 0;
+  border-top: 0;
+}
+
+.summary-extra.pinned + .summary-more {
+  margin-top: 12px;
+}
+
+.summary-extra .bar {
+  flex-basis: 100%;
+  height: 6px;
+}
+
+.summary-extra dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .list {
   list-style: none;
   margin: 0;
