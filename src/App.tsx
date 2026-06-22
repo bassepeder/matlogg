@@ -1,18 +1,26 @@
-import { isISODate } from './lib/dates';
-import { useToday } from './lib/hooks';
+import { isISODate, mealForTime } from './lib/dates';
+import { mealsOf, useSettingsState, useToday } from './lib/hooks';
 import { useLang } from './lib/i18n';
 import { useRoute } from './lib/router';
+import type { MealId } from './lib/types';
+import { AddView } from './views/AddView';
 import { DiaryView } from './views/DiaryView';
 
 function View() {
-  const { parts } = useRoute();
+  const { parts, query } = useRoute();
+  const settings = useSettingsState();
   const today = useToday();
-  const [section, a] = parts;
+  if (!settings) return null; // meals live in settings; wait so a custom meal in the URL resolves
+  const meals = mealsOf(settings);
+  const [section, a, b] = parts;
   const date = isISODate(a) ? a : today;
+  const meal: MealId = b && meals.some((m) => m.id === b) ? b : mealForTime(new Date(), meals);
 
   switch (section) {
     case 'day':
       return <DiaryView key={date} date={date} />;
+    case 'add':
+      return <AddView key={date} date={date} meal={meal} initialQuery={query.get('q') ?? ''} />;
     default:
       return <DiaryView key={today} date={today} />;
   }
