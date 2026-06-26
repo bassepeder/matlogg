@@ -5,6 +5,7 @@ import { useRoute } from './lib/router';
 import type { MealId } from './lib/types';
 import { AddView } from './views/AddView';
 import { DiaryView } from './views/DiaryView';
+import { QuickAddView } from './views/QuickAddView';
 import { ScanView } from './views/ScanView';
 
 function View() {
@@ -24,6 +25,8 @@ function View() {
       return <AddView key={date} date={date} meal={meal} initialQuery={query.get('q') ?? ''} />;
     case 'scan':
       return <ScanView date={date} meal={meal} />;
+    case 'quick':
+      return <QuickAddView date={date} meal={meal} />;
     default:
       return <DiaryView key={today} date={today} />;
   }
