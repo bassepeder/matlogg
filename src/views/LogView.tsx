@@ -8,6 +8,7 @@ import { mealForTime } from '../lib/dates';
 import { db } from '../lib/db';
 import { useMeals } from '../lib/hooks';
 import { getLang, portionLabel, t } from '../lib/i18n';
+import { isPhoto } from '../lib/image';
 import { getFood } from '../lib/matvaretabellen';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
 import { backToDiary, push } from '../lib/router';
@@ -197,7 +198,12 @@ export function LogView(props: Props) {
       <main className="page with-action">
         <section className="food-head">
           {current.image && (
-            <img src={current.image} crossOrigin={imageCors(current.image)} alt="" className="food-image" />
+            <img
+              src={current.image}
+              crossOrigin={imageCors(current.image)}
+              alt=""
+              className={isPhoto(current.image) ? 'food-image photo' : 'food-image'}
+            />
           )}
           <div>
             <h1>{current.name}</h1>

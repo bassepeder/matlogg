@@ -1,4 +1,5 @@
 import { getLang, t } from '../lib/i18n';
+import { isPhoto } from '../lib/image';
 import { fmtKcal } from '../lib/nutrition';
 import { sourceLabel, type Food } from '../lib/types';
 
@@ -13,6 +14,7 @@ export function Thumb({ src }: { src?: string }) {
       {src && (
         <img
           src={src}
+          className={isPhoto(src) ? 'photo' : undefined}
           crossOrigin={imageCors(src)}
           alt=""
           loading="lazy"
