@@ -1,20 +1,22 @@
 import { isISODate, mealForTime } from './lib/dates';
 import { mealsOf, useSettingsState, useToday } from './lib/hooks';
 import { useLang } from './lib/i18n';
+import { parseNum } from './lib/nutrition';
 import { useRoute } from './lib/router';
 import type { MealId } from './lib/types';
 import { AddView } from './views/AddView';
 import { DiaryView } from './views/DiaryView';
+import { LogView } from './views/LogView';
 import { QuickAddView } from './views/QuickAddView';
 import { ScanView } from './views/ScanView';
 
 function View() {
-  const { parts, query } = useRoute();
+  const { path, parts, query } = useRoute();
   const settings = useSettingsState();
   const today = useToday();
   if (!settings) return null; // meals live in settings; wait so a custom meal in the URL resolves
   const meals = mealsOf(settings);
-  const [section, a, b] = parts;
+  const [section, a, b, c] = parts;
   const date = isISODate(a) ? a : today;
   const meal: MealId = b && meals.some((m) => m.id === b) ? b : mealForTime(new Date(), meals);
 
@@ -27,6 +29,18 @@ function View() {
       return <ScanView date={date} meal={meal} />;
     case 'quick':
       return <QuickAddView date={date} meal={meal} />;
+    case 'log':
+      return (
+        <LogView
+          key={path}
+          date={date}
+          meal={meal}
+          foodId={c}
+          preset={{ n: parseNum(query.get('n')), u: query.get('u') ?? undefined }}
+        />
+      );
+    case 'entry':
+      return <LogView key={a} entryId={Number(a)} />;
     default:
       return <DiaryView key={today} date={today} />;
   }
