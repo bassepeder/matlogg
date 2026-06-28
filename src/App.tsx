@@ -6,7 +6,9 @@ import { useRoute } from './lib/router';
 import type { MealId } from './lib/types';
 import { AddView } from './views/AddView';
 import { DiaryView } from './views/DiaryView';
+import { FoodEditView } from './views/FoodEditView';
 import { LogView } from './views/LogView';
+import { MyFoodsView } from './views/MyFoodsView';
 import { QuickAddView } from './views/QuickAddView';
 import { ScanView } from './views/ScanView';
 
@@ -41,6 +43,11 @@ function View() {
       );
     case 'entry':
       return <LogView key={a} entryId={Number(a)} />;
+    case 'food':
+      if (a === 'new') return <FoodEditView key={path} query={query} />;
+      return <FoodEditView key={a} id={a} query={query} />;
+    case 'foods':
+      return <MyFoodsView />;
     default:
       return <DiaryView key={today} date={today} />;
   }
