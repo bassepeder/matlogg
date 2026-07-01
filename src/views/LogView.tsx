@@ -11,12 +11,19 @@ import { getLang, portionLabel, t } from '../lib/i18n';
 import { isPhoto } from '../lib/image';
 import { getFood } from '../lib/matvaretabellen';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
+import { recipeEntries } from '../lib/recipe';
 import { backToDiary, push } from '../lib/router';
-import { mealInSentence, mealOptions, sourceLabel, type Entry, type Food, type MealId } from '../lib/types';
-import { defaultQuantity, isNutrientUnit, unitsFor } from '../lib/units';
+import {
+  mealInSentence,
+  mealOptions,
+  sourceLabel,
+  type Entry,
+  type Food,
+  type FoodSource,
+  type MealId,
+} from '../lib/types';
+import { defaultQuantity, isNutrientUnit, unitOptionLabel, unitsFor } from '../lib/units';
 import { QuickAddView } from './QuickAddView';
-
-export { unitsFor };
 
 // Stands in for a food that no longer exists.
 export function foodFromEntry(e: Entry): Food {
@@ -167,6 +174,14 @@ export function LogView(props: Props) {
     };
     if (entry?.id != null) {
       await db.entries.put({ ...entry, ...record, id: entry.id });
+    } else if (current.ingredients?.length) {
+      const sources = new Map<string, FoodSource>();
+      for (const ing of current.ingredients) {
+        if (ing.source || sources.has(ing.foodId)) continue;
+        const f = await getFood(ing.foodId).catch(() => undefined);
+        if (f) sources.set(ing.foodId, f.source);
+      }
+      await db.entries.bulkAdd(recipeEntries(current, grams, record, (id) => sources.get(id)));
     } else {
       await db.entries.add(record);
     }
