@@ -43,14 +43,16 @@ function MealSelect({ value, onChange }: { value: MealId; onChange: (m: MealId) 
   );
 }
 
-// An amount scaled from a recipe, like 66.7 g, is rounded to 5 g or half a unit. Amounts the user chose are kept.
+// An amount scaled from a recipe, like 66.7 g, is rounded.
 export function recentAmount(e: Entry): Entry {
   if (!e.group) return e;
   if (e.unitLabel && e.quantity != null && e.quantity > 0) {
     const quantity = Math.max(0.5, Math.round(e.quantity * 2) / 2);
-    return { ...e, quantity, grams: quantity * (e.unitGrams ?? e.grams / e.quantity) };
+    if (Math.abs(quantity - e.quantity) <= e.quantity * 0.1) {
+      return { ...e, quantity, grams: quantity * (e.unitGrams ?? e.grams / e.quantity) };
+    }
   }
-  return { ...e, grams: Math.max(5, Math.round(e.grams / 5) * 5) };
+  return { ...e, unitLabel: undefined, quantity: undefined, grams: Math.max(5, Math.round(e.grams / 5) * 5) };
 }
 
 const EMPTY_FOODS: Food[] = [];

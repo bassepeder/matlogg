@@ -10,6 +10,8 @@ import { FoodEditView } from './views/FoodEditView';
 import { LogView } from './views/LogView';
 import { MyFoodsView } from './views/MyFoodsView';
 import { QuickAddView } from './views/QuickAddView';
+import { RecipeEditView } from './views/RecipeEditView';
+import { RecipesView } from './views/RecipesView';
 import { ScanView } from './views/ScanView';
 
 function View() {
@@ -43,8 +45,13 @@ function View() {
       );
     case 'entry':
       return <LogView key={a} entryId={Number(a)} />;
+    case 'recipes':
+      return <RecipesView key={path} date={date} meal={meal} />;
+    case 'recipe':
+      return <RecipeEditView key={path} query={query} />;
     case 'food':
       if (a === 'new') return <FoodEditView key={path} query={query} />;
+      if (a?.startsWith('recipe:')) return <RecipeEditView key={a} id={a} query={query} />;
       return <FoodEditView key={a} id={a} query={query} />;
     case 'foods':
       return <MyFoodsView />;
