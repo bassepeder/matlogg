@@ -7,6 +7,7 @@ import type { MealId } from './lib/types';
 import { AddView } from './views/AddView';
 import { DiaryView } from './views/DiaryView';
 import { FoodEditView } from './views/FoodEditView';
+import { GroupView } from './views/GroupView';
 import { LogView } from './views/LogView';
 import { MyFoodsView } from './views/MyFoodsView';
 import { QuickAddView } from './views/QuickAddView';
@@ -45,6 +46,8 @@ function View() {
       );
     case 'entry':
       return <LogView key={a} entryId={Number(a)} />;
+    case 'group':
+      return <GroupView key={path} date={date} group={b ?? ''} />;
     case 'recipes':
       return <RecipesView key={path} date={date} meal={meal} />;
     case 'recipe':
