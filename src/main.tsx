@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 
 import App from './App';
 import { pruneUnusedFoods } from './lib/db';
+import { initKeyboardAvoidance } from './lib/keyboard';
 import { initRouter } from './lib/router';
 import { applyTheme, watchSystemTheme } from './lib/theme';
 
@@ -12,6 +13,7 @@ import './styles.css';
 applyTheme();
 watchSystemTheme();
 initRouter();
+initKeyboardAvoidance();
 registerSW({ immediate: true });
 
 navigator.storage?.persisted?.().then((p) => !p && navigator.storage.persist?.());
