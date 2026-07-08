@@ -28,7 +28,7 @@ export function builtInMealLabel(id: BuiltInMeal): string {
 export function mealLabel(id: MealId, meals: Meal[]): string {
   const name = meals.find((m) => m.id === id)?.name?.trim();
   if (name) return name;
-  return isBuiltInMeal(id) ? builtInMealLabel(id) : id;
+  return isBuiltInMeal(id) ? builtInMealLabel(id) : t('meal.removed');
 }
 
 // Built-in names are lowercased mid-sentence in Norwegian.

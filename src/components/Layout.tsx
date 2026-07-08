@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import { t } from '../lib/i18n';
+import { fmt, fmtKcal } from '../lib/nutrition';
 import { back, replace } from '../lib/router';
+import type { Nutrients } from '../lib/types';
 import { Icon, type IconName } from './Icon';
 
 export function TopBar({ title, onBack, right }: { title: ReactNode; onBack?: () => void; right?: ReactNode }) {
@@ -90,8 +92,17 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
   label: string;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const on = ref.current?.querySelector('.on');
+    if (!ref.current || !on) return;
+    const box = ref.current.getBoundingClientRect();
+    const r = on.getBoundingClientRect();
+    if (r.right > box.right) ref.current.scrollLeft += r.right - box.right;
+    else if (r.left < box.left) ref.current.scrollLeft -= box.left - r.left;
+  }, [value]);
   return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
+    <div className="segmented" role="radiogroup" aria-label={label} ref={ref}>
       {options.map((o) => (
         <button
           key={o.id}

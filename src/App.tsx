@@ -14,6 +14,7 @@ import { QuickAddView } from './views/QuickAddView';
 import { RecipeEditView } from './views/RecipeEditView';
 import { RecipesView } from './views/RecipesView';
 import { ScanView } from './views/ScanView';
+import { SettingsView } from './views/SettingsView';
 
 function View() {
   const { path, parts, query } = useRoute();
@@ -58,6 +59,8 @@ function View() {
       return <FoodEditView key={a} id={a} query={query} />;
     case 'foods':
       return <MyFoodsView />;
+    case 'settings':
+      return <SettingsView page={a} />;
     default:
       return <DiaryView key={today} date={today} />;
   }

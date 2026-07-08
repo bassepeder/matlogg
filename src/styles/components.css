@@ -327,6 +327,10 @@
   gap: 8px;
 }
 
+.button-row.even .btn {
+  flex: 1;
+}
+
 .input {
   width: 100%;
   min-height: 44px;
