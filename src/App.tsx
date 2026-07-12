@@ -8,6 +8,7 @@ import { AddView } from './views/AddView';
 import { DiaryView } from './views/DiaryView';
 import { FoodEditView } from './views/FoodEditView';
 import { GroupView } from './views/GroupView';
+import { ImportView } from './views/ImportView';
 import { LogView } from './views/LogView';
 import { MyFoodsView } from './views/MyFoodsView';
 import { QuickAddView } from './views/QuickAddView';
@@ -57,6 +58,8 @@ function View() {
       if (a === 'new') return <FoodEditView key={path} query={query} />;
       if (a?.startsWith('recipe:')) return <RecipeEditView key={a} id={a} query={query} />;
       return <FoodEditView key={a} id={a} query={query} />;
+    case 'import':
+      return <ImportView data={query.get('f') ?? ''} />;
     case 'foods':
       return <MyFoodsView />;
     case 'settings':

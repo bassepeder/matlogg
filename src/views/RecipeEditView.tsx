@@ -12,6 +12,7 @@ import { portionLabel, t } from '../lib/i18n';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
 import { buildRecipeFood, rawWeight, recipeTotals, recipeWeight } from '../lib/recipe';
 import { back, replace } from '../lib/router';
+import { shareFood } from '../lib/share';
 import type { Ingredient, Nutrients } from '../lib/types';
 import { logPath } from './AddView';
 
@@ -52,6 +53,7 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
   const [image, setImage] = useState<string>();
   const [picker, setPicker] = useState<Picker>(null);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
 
   useEffect(() => {
     if (ready || !existing) return;
@@ -109,10 +111,27 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
     back('/foods');
   }
 
+  async function share() {
+    if (!existing) return;
+    const copied = await shareFood(existing);
+    if (copied) setInfo(t('share.copied'));
+  }
+
   return (
     <>
-      <TopBar title={existing ? t('recipe.edit') : t('recipe.new')} />
+      <TopBar
+        title={existing ? t('recipe.edit') : t('recipe.new')}
+        right={
+          existing && (
+            <button className="icon-btn" aria-label={t('share.button')} onClick={share}>
+              <Icon name="share" />
+            </button>
+          )
+        }
+      />
       <main className="page with-action">
+        {info && <p className="notice">{info}</p>}
+
         <section className="card form">
           <PhotoPicker image={image} onChange={setImage} onError={setError}>
             <label>

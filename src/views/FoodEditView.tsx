@@ -12,6 +12,7 @@ import { readLabel } from '../lib/label';
 import { apiUrl } from '../lib/lookup';
 import { kcalFromMacros, parseNum, toInput } from '../lib/nutrition';
 import { back, replace } from '../lib/router';
+import { shareFood } from '../lib/share';
 import type { Food, Nutrients } from '../lib/types';
 import { logPath } from './AddView';
 
@@ -84,6 +85,7 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
         },
   );
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const proxy = apiUrl();
   const photoRef = useRef<HTMLInputElement>(null);
   const [label, setLabel] = useState<
@@ -210,6 +212,10 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
     else back('/foods');
   }
 
+  async function share() {
+    if (existing && (await shareFood(existing))) setInfo(t('share.copied'));
+  }
+
   async function remove() {
     if (!existing || !confirm(t('food.confirmDelete', { name: existing.name }))) return;
     await db.foods.delete(existing.id);
@@ -218,8 +224,18 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
 
   return (
     <>
-      <TopBar title={existing ? t('food.edit') : t('food.new')} />
+      <TopBar
+        title={existing ? t('food.edit') : t('food.new')}
+        right={
+          existing && (
+            <button className="icon-btn" aria-label={t('share.button')} onClick={share}>
+              <Icon name="share" />
+            </button>
+          )
+        }
+      />
       <main className="page with-action">
+        {info && <p className="notice">{info}</p>}
         {notice === 'notfound' && <p className="notice">{t('food.notFound', { ean: form.ean })}</p>}
         {notice === 'nonutrition' && <p className="notice">{t('food.noNutrition')}</p>}
 
