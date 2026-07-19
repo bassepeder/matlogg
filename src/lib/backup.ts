@@ -1,3 +1,4 @@
+import { mergeBody, type BodyEntry } from './body';
 import { db } from './db';
 import { t } from './i18n';
 import type { Entry, Food, Settings } from './types';
@@ -9,6 +10,7 @@ export interface Backup {
   entries: Entry[];
   foods: Food[];
   settings: Settings[];
+  body: BodyEntry[];
 }
 
 export async function collectBackup(): Promise<Backup> {
@@ -19,6 +21,7 @@ export async function collectBackup(): Promise<Backup> {
     entries: await db.entries.toArray(),
     foods: await db.foods.toArray(),
     settings: await db.settings.toArray(),
+    body: await db.body.toArray(),
   };
 }
 
@@ -33,7 +36,7 @@ export async function exportBackup(): Promise<{ filename: string; blob: Blob }> 
 
 export function parseBackup(text: string): Backup {
   const data = JSON.parse(text) as Partial<Backup>;
-  const lists = [data.entries, data.foods, data.settings];
+  const lists = [data.entries, data.foods, data.settings, data.body];
   if (data.app !== 'matlogg' || !lists.every(Array.isArray)) throw new Error(t('settings.notBackup'));
   return data as Backup;
 }
@@ -43,14 +46,16 @@ const sameEntry = (e: Entry) => [e.date, e.meal, e.foodId, e.name, e.grams, e.cr
 
 // Importing never overwrites anything already on the device. Entries are matched by content
 // and foods by id. For weigh-ins on the same day, the most recent edit wins.
-export async function importBackup(backup: Backup): Promise<{ added: number; skipped: number }> {
-  return db.transaction('rw', [db.entries, db.foods, db.settings], async () => {
+export async function importBackup(backup: Backup): Promise<{ added: number; skipped: number; body: number }> {
+  return db.transaction('rw', [db.entries, db.foods, db.settings, db.body], async () => {
     await db.foods.bulkPut(backup.foods);
     const have = new Set((await db.entries.toArray()).map(sameEntry));
     const fresh = backup.entries.filter((e) => !have.has(sameEntry(e)) && have.add(sameEntry(e)));
     await db.entries.bulkAdd(fresh.map(({ id: _id, ...e }) => e));
     if (backup.settings.length) await db.settings.bulkPut(backup.settings);
-    return { added: fresh.length, skipped: backup.entries.length - fresh.length };
+    const body = mergeBody(await db.body.toArray(), backup.body);
+    await db.body.bulkPut(body.put);
+    return { added: fresh.length, skipped: backup.entries.length - fresh.length, body: body.put.length };
   });
 }
 

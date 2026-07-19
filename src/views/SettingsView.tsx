@@ -11,6 +11,7 @@ import {
 import { Icon, type IconName } from '../components/Icon';
 import { MealPicker, TopBar } from '../components/Layout';
 import { downloadBlob, exportBackup, importBackup, parseBackup } from '../lib/backup';
+import { fmtMetric } from '../lib/body';
 import { countMealEntries, deleteAllData, removeMeal, restoreMeal, saveMeals, saveSettings } from '../lib/db';
 import { mealsOf, useMatvaretabellen, useSettings } from '../lib/hooks';
 import { detectLang, getLangSetting, setLangSetting, t, type LangSetting } from '../lib/i18n';
@@ -504,9 +505,22 @@ function MenuRow({
 }
 
 function GoalsPage({ settings }: { settings: Settings }) {
+  const bodyGoals = [
+    settings.body?.goalWeight != null ? `${fmtMetric('weight', settings.body.goalWeight)} kg` : '',
+    settings.body?.height != null ? `${fmt(settings.body.height)} cm` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <>
       <GoalsCard goals={settings.goals} />
+      <ul className="list card">
+        <MenuRow
+          title={t('settings.bodyGoals')}
+          sub={bodyGoals || t('settings.bodyGoalsUnset')}
+          onClick={() => push('/body?goal')}
+        />
+      </ul>
       <h3 className="section-title">{t('settings.extraGoals')}</h3>
       <ExtraGoalsCard goals={settings.goals} />
       <section className="card settings-row">
