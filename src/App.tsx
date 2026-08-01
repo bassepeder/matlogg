@@ -18,6 +18,7 @@ import { RecipeEditView } from './views/RecipeEditView';
 import { RecipesView } from './views/RecipesView';
 import { ScanView } from './views/ScanView';
 import { SettingsView } from './views/SettingsView';
+import { WeekView } from './views/WeekView';
 
 function View() {
   const { path, parts, query } = useRoute();
@@ -52,6 +53,8 @@ function View() {
       return <LogView key={a} entryId={Number(a)} />;
     case 'group':
       return <GroupView key={path} date={date} group={b ?? ''} />;
+    case 'week':
+      return <WeekView date={date} />;
     case 'body':
       if (a === 'log') return <BodyLogView key={path} date={isISODate(b) ? b : undefined} />;
       return <BodyView />;
