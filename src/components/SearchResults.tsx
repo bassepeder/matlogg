@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import type { FriendRecipe } from '../lib/friends';
 import { t } from '../lib/i18n';
 import { apiUrl, type LookupResult } from '../lib/lookup';
 import type { GenericHits } from '../lib/search';
@@ -31,6 +32,7 @@ interface Props {
   // Whether products without nutrition can be picked, to be filled in from the label.
   allowPartial: boolean;
   generic?: GenericHits | null;
+  shared?: { recipes: FriendRecipe[]; onPick: (recipe: Food) => void };
 }
 
 function remoteStatus(view: SourceView): Pick<Group, 'status' | 'error' | 'soft'> {
@@ -57,7 +59,16 @@ function SkeletonRows({ rows = 3 }: { rows?: number }) {
   );
 }
 
-export function SearchResults({ q, results, tableLoaded, onPickFood, onPickStore, allowPartial, generic }: Props) {
+export function SearchResults({
+  q,
+  results,
+  tableLoaded,
+  onPickFood,
+  onPickStore,
+  allowPartial,
+  generic,
+  shared,
+}: Props) {
   const hasProxy = !!apiUrl();
   const [filter, setFilter] = useState<Filter>('all');
   const wants = (id: GroupId) => filter === 'all' || filter === id;
@@ -116,7 +127,8 @@ export function SearchResults({ q, results, tableLoaded, onPickFood, onPickStore
   const shown = filter === 'all' ? groups : groups.filter((g) => g.id === filter);
   const anyBusy = shown.some((g) => g.status === 'loading' || g.status === 'error');
   const showGeneric = filter === 'all' && !!generic;
-  const nothing = filter === 'all' && !anyBusy && !showGeneric && groups.every((g) => g.count === 0);
+  const showShared = filter === 'all' && !!shared?.recipes.length;
+  const nothing = filter === 'all' && !anyBusy && !showGeneric && !showShared && groups.every((g) => g.count === 0);
 
   function items(id: GroupId, limit: number) {
     if (id === 'mine' || id === 'mvt') {
@@ -170,6 +182,25 @@ export function SearchResults({ q, results, tableLoaded, onPickFood, onPickStore
           </button>
         ))}
       </div>
+
+      {showShared && (
+        <div className="result-group">
+          <div className="group-head">
+            <h3 className="section-title">{t('search.friends')}</h3>
+            <span className="group-count">{shared.recipes.length}</span>
+          </div>
+          <ul className="list card">
+            {shared.recipes.map((r) => (
+              <FoodRow
+                key={r.food.id}
+                food={r.food}
+                sub={t('friends.recipesFrom', { name: r.from })}
+                onClick={() => shared.onPick(r.food)}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
 
       {shown.map((g) => {
         if (g.status === 'off') return null;

@@ -13,6 +13,7 @@ import { MealPicker, TopBar } from '../components/Layout';
 import { downloadBlob, exportBackup, importBackup, parseBackup } from '../lib/backup';
 import { fmtMetric } from '../lib/body';
 import { countMealEntries, deleteAllData, removeMeal, restoreMeal, saveMeals, saveSettings } from '../lib/db';
+import { stopSharing } from '../lib/friends';
 import { mealsOf, useMatvaretabellen, useSettings } from '../lib/hooks';
 import { detectLang, getLangSetting, setLangSetting, t, type LangSetting } from '../lib/i18n';
 import { carbsFromRest, fmt, kcalFromMacros, parseNum, resolveGoals, toInput } from '../lib/nutrition';
@@ -694,6 +695,7 @@ function DataPage({ demo }: { demo: boolean }) {
 
   async function deleteAll() {
     if (!confirm(t('settings.deleteAllConfirm'))) return;
+    await stopSharing().catch(() => {});
     await deleteAllData();
     location.reload();
   }

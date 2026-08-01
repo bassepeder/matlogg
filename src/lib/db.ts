@@ -1,6 +1,7 @@
 import { Dexie, type EntityTable } from 'dexie';
 
 import type { BodyEntry } from './body';
+import type { FriendSlot } from './friends';
 import { DEFAULT_MEALS, type Entry, type Food, type Meal, type MealId, type Settings } from './types';
 
 export const db = new Dexie('matlogg') as Dexie & {
@@ -8,6 +9,7 @@ export const db = new Dexie('matlogg') as Dexie & {
   foods: EntityTable<Food, 'id'>;
   settings: EntityTable<Settings, 'id'>;
   body: EntityTable<BodyEntry, 'date'>;
+  friendDays: Dexie.Table<FriendSlot, [string, string]>;
 };
 
 db.version(1).stores({
@@ -18,6 +20,10 @@ db.version(1).stores({
 
 db.version(2).stores({
   body: 'date',
+});
+
+db.version(3).stores({
+  friendDays: '[feed+date], feed',
 });
 
 export const DEFAULT_SETTINGS: Settings = {

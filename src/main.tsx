@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 
 import App from './App';
 import { pruneUnusedFoods } from './lib/db';
+import { startFriendSync } from './lib/friends';
 import { initKeyboardAvoidance } from './lib/keyboard';
 import { initRouter } from './lib/router';
 import { applyTheme, watchSystemTheme } from './lib/theme';
@@ -19,6 +20,8 @@ registerSW({ immediate: true });
 navigator.storage?.persisted?.().then((p) => !p && navigator.storage.persist?.());
 
 setTimeout(() => pruneUnusedFoods().catch(() => {}), 5000);
+
+void startFriendSync();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
