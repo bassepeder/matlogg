@@ -4,9 +4,11 @@ import { useMemo, useState } from 'react';
 import { Thumb } from '../components/FoodRow';
 import { Icon } from '../components/Icon';
 import { TopBar } from '../components/Layout';
+import { useFriendRecipes } from '../components/People';
 import { SearchResults } from '../components/SearchResults';
 import { db, myFoods, recentFoods, type RecentFood } from '../lib/db';
 import { focusOnMount } from '../lib/focus';
+import { adoptRecipe } from '../lib/friends';
 import { useMatvaretabellen, useMeals } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import type { LookupResult } from '../lib/lookup';
@@ -79,6 +81,12 @@ export function AddView({ date, meal, initialQuery }: { date: string; meal: Meal
   );
 
   const generic = useMemo(() => (results.length ? null : genericSearch(mvtIndex, q)), [results, mvtIndex, q]);
+  const friendsRecipes = useFriendRecipes();
+  const sharedHits = useMemo(() => {
+    if (!q.trim() || !friendsRecipes.length) return [];
+    const hits = new Set(searchFoods(buildIndex(friendsRecipes.map((r) => r.food)), q, { limit: 5 }).map((f) => f.id));
+    return friendsRecipes.filter((r) => hits.has(r.food.id));
+  }, [friendsRecipes, q]);
 
   const here = (m: MealId, query: string) => `/add/${date}/${m}${query ? `?${new URLSearchParams({ q: query })}` : ''}`;
 
@@ -198,6 +206,10 @@ export function AddView({ date, meal, initialQuery }: { date: string; meal: Meal
             results={results}
             tableLoaded={!!table}
             generic={generic}
+            shared={{
+              recipes: sharedHits,
+              onPick: async (recipe) => push(logPath(date, meal, (await adoptRecipe(recipe)).id)),
+            }}
             onPickFood={(food) => push(logPath(date, meal, food.id))}
             onPickStore={pickStoreResult}
             allowPartial

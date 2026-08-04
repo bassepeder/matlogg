@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { FriendsSettings } from '../components/FriendsSettings';
 import { Icon, type IconName } from '../components/Icon';
 import { MealPicker, TopBar } from '../components/Layout';
 import { downloadBlob, exportBackup, importBackup, parseBackup } from '../lib/backup';
@@ -16,6 +17,7 @@ import { countMealEntries, deleteAllData, removeMeal, restoreMeal, saveMeals, sa
 import { stopSharing } from '../lib/friends';
 import { mealsOf, useMatvaretabellen, useSettings } from '../lib/hooks';
 import { detectLang, getLangSetting, setLangSetting, t, type LangSetting } from '../lib/i18n';
+import { apiUrl } from '../lib/lookup';
 import { carbsFromRest, fmt, kcalFromMacros, parseNum, resolveGoals, toInput } from '../lib/nutrition';
 import { back, push } from '../lib/router';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
@@ -466,6 +468,7 @@ export function SettingsView({ page }: { page?: string }) {
       <main className="page">
         {which === 'goals' && <GoalsPage settings={settings} />}
         {which === 'meals' && <MealsCard meals={mealsOf(settings)} />}
+        {which === 'friends' && <FriendsSettings settings={settings} available={!!apiUrl()} demo={demo} />}
         {which === 'appearance' && <AppearancePage settings={settings} />}
         {which === 'data' && <DataPage demo={demo} />}
         {which === 'about' && <AboutPage />}

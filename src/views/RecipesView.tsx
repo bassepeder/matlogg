@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react';
 import { Thumb } from '../components/FoodRow';
 import { Icon } from '../components/Icon';
 import { TopBar } from '../components/Layout';
+import { useFriendRecipes } from '../components/People';
 import { db, recipeUsage } from '../lib/db';
+import { adoptRecipe } from '../lib/friends';
 import { useMeals } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { fmtKcal } from '../lib/nutrition';
@@ -26,13 +28,35 @@ export function RecipesView({ date, meal }: { date: string; meal: MealId }) {
   }, [recipes, usage, index, q]);
   const newRecipe = () => push(`/recipe/new?${new URLSearchParams({ date, meal })}`);
 
+  const shared = useFriendRecipes();
+  const sharedShown = useMemo(() => {
+    const hits = q.trim()
+      ? new Set(searchFoods(buildIndex(shared.map((r) => r.food)), q, { limit: 200 }).map((f) => f.id))
+      : null;
+    const byFriend = new Map<string, Food[]>();
+    for (const r of shared)
+      if (!hits || hits.has(r.food.id)) byFriend.set(r.from, [...(byFriend.get(r.from) ?? []), r.food]);
+    return [...byFriend];
+  }, [shared, q]);
+  const logShared = async (recipe: Food) => push(logPath(date, meal, (await adoptRecipe(recipe)).id));
+  const fromFriends = sharedShown.map(([from, list]) => (
+    <section key={from}>
+      <h3 className="section-title">{t('friends.recipesFrom', { name: from })}</h3>
+      <ul className="list card">
+        {list.map((r) => (
+          <RecipeRow key={r.id} recipe={r} onClick={() => logShared(r)} />
+        ))}
+      </ul>
+    </section>
+  ));
+
   return (
     <>
       <TopBar title={t('recipes.title', { meal: mealInSentence(meal, meals) })} />
       <main className="page" style={recipes ? undefined : { visibility: 'hidden' }}>
         {recipes?.length ? (
           <>
-            {recipes.length > 6 && (
+            {recipes.length + shared.length > 6 && (
               <div className="search-box">
                 <Icon name="search" size={18} />
                 <input
@@ -56,11 +80,12 @@ export function RecipesView({ date, meal }: { date: string; meal: MealId }) {
                 ))}
               </ul>
             ) : (
-              <p className="empty">{t('foods.noMatches')}</p>
+              sharedShown.length === 0 && <p className="empty">{t('foods.noMatches')}</p>
             )}
             <button className="add-link" onClick={newRecipe}>
               <Icon name="plus" size={18} /> {t('recipe.new')}
             </button>
+            {fromFriends}
           </>
         ) : (
           <>
@@ -68,6 +93,7 @@ export function RecipesView({ date, meal }: { date: string; meal: MealId }) {
             <button className="btn primary wide" onClick={newRecipe}>
               <Icon name="recipe" /> {t('recipe.new')}
             </button>
+            {fromFriends}
           </>
         )}
       </main>
