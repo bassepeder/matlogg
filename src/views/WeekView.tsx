@@ -1,16 +1,20 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type ReactNode } from 'react';
 
+import { PersonHead } from '../components/FriendDay';
 import { Icon } from '../components/Icon';
 import { BottomNav, MealPicker } from '../components/Layout';
+import { PeopleRow, usePeople, type PersonChip } from '../components/People';
 import { Bar } from '../components/Summary';
 import { fmtDelta, fmtMetric, trendAt, weightTrend } from '../lib/body';
 import { addDays, dayLabel, fromISODate, weekdayNames } from '../lib/dates';
 import { db, DEFAULT_SETTINGS } from '../lib/db';
+import { toEntries } from '../lib/friends';
 import { useSettingsState, useToday } from '../lib/hooks';
 import { locale, t } from '../lib/i18n';
-import { fmt, fmtKcal, resolveGoals } from '../lib/nutrition';
+import { entryNutrients, fmt, fmtKcal, resolveGoals, sum } from '../lib/nutrition';
 import { push, replace } from '../lib/router';
+import type { Entry } from '../lib/types';
 import { isoWeek, periodStats, weekDays, weekStart, weekStats, type DayStats } from '../lib/week';
 
 const isOver = (kcal: number, goal: number) => goal > 0 && kcal > goal * 1.02;
@@ -48,9 +52,31 @@ export function WeekView({ date }: { date: string }) {
   const days = weekDays(start);
   const own = useLiveQuery(() => db.entries.where('date').between(days[0], days[6], true, true).toArray(), [start]);
 
-  const entries = own;
-  const goals = ownGoals;
+  const friends = settings?.friends ?? [];
+  const { friend, slots } = usePeople(friends);
+  const theirs = friend ? slots.filter((s) => s.feed === friend.feed && s.day) : [];
+  const entries = friend ? theirs.filter((s) => days.includes(s.date)).flatMap((s) => toEntries(s.day, s.date)) : own;
+  const theirGoals = theirs.map((s) => s.day!.goals).pop();
+  const goals = friend && theirGoals ? { ...ownGoals, ...theirGoals } : ownGoals;
   const stats = weekStats(entries ?? [], start, today);
+  const average = (list: { date: string; kcal: number }[], goal: number) => {
+    const done = list.filter((d) => d.date < today && d.kcal > 0);
+    return done.length && goal > 0 ? done.reduce((s, d) => s + d.kcal, 0) / done.length / goal : undefined;
+  };
+  const kcalByDay = (list: Entry[]) =>
+    days.map((day) => ({ date: day, kcal: sum(list.filter((e) => e.date === day).map(entryNutrients)).kcal }));
+  const chips: PersonChip[] = [
+    { feed: null, name: '', progress: average(kcalByDay(own ?? []), ownGoals.kcal) },
+    ...friends.map((f) => {
+      const mine = slots.filter((s) => s.feed === f.feed && s.day);
+      const list = mine.filter((s) => days.includes(s.date)).flatMap((s) => toEntries(s.day, s.date));
+      return {
+        feed: f.feed,
+        name: f.name,
+        progress: average(kcalByDay(list), mine.map((s) => s.day!.goals.kcal).pop() ?? 0),
+      };
+    }),
+  ];
   const isCurrent = start === weekStart(today);
 
   const firstDay = addDays(start, -7 * (WEEKS[mode] - 1));
@@ -93,10 +119,16 @@ export function WeekView({ date }: { date: string }) {
         </div>
         {mode === 'week' ? (
           <>
+            {friends.length > 0 && <PeopleRow people={chips} active={friend?.feed ?? null} />}
             <AverageCard
               stats={stats}
               goals={goals}
               empty={stats.days.some((d) => d.open) ? t('week.noAverage') : t('week.emptyWeek')}
+              header={
+                friend ? (
+                  <PersonHead friend={friend} updated={Math.max(0, ...theirs.map((s) => s.updated)) || undefined} />
+                ) : undefined
+              }
             />
             <WeekChart days={stats.days} goal={goals.kcal} />
             <DayList days={stats.days} goal={goals.kcal} />

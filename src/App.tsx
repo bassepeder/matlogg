@@ -9,6 +9,7 @@ import { BodyLogView } from './views/BodyLogView';
 import { BodyView } from './views/BodyView';
 import { DiaryView } from './views/DiaryView';
 import { FoodEditView } from './views/FoodEditView';
+import { FriendView } from './views/FriendView';
 import { GroupView } from './views/GroupView';
 import { ImportView } from './views/ImportView';
 import { LogView } from './views/LogView';
@@ -66,8 +67,10 @@ function View() {
       if (a === 'new') return <FoodEditView key={path} query={query} />;
       if (a?.startsWith('recipe:')) return <RecipeEditView key={a} id={a} query={query} />;
       return <FoodEditView key={a} id={a} query={query} />;
+    case 'friend':
+      return <FriendView key={path} code={query.get('c') ?? ''} />;
     case 'import':
-      return <ImportView data={query.get('f') ?? ''} />;
+      return <ImportView encoded={query.get('f') ?? ''} />;
     case 'foods':
       return <MyFoodsView />;
     case 'settings':

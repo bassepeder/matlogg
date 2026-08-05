@@ -3,14 +3,17 @@ import { useEffect, useState } from 'react';
 
 import { Calendar } from '../components/Calendar';
 import { Thumb } from '../components/FoodRow';
+import { FriendDay, PersonHead } from '../components/FriendDay';
 import { Icon } from '../components/Icon';
 import { BottomNav } from '../components/Layout';
+import { PeopleRow, PeopleSwipe, usePeople, type PersonChip } from '../components/People';
 import { Summary } from '../components/Summary';
 import { SwipeRow } from '../components/SwipeRow';
 import { addDays, dayLabel, mealForTime, todayISO } from '../lib/dates';
 import { copyEntries, DEFAULT_SETTINGS, db, notYetCopied } from '../lib/db';
 import { amountLabel, entryTitle, groupEntries } from '../lib/entries';
-import { mealsOf, useSettingsState } from '../lib/hooks';
+import { LOGGED_DAYS, loggedDates, setPerson, sharedStreak, sharedWindow, toEntries } from '../lib/friends';
+import { mealsOf, useSettingsState, useToday } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { entryNutrients, fmt, fmtKcal, resolveGoals, sum } from '../lib/nutrition';
 import { push, replace } from '../lib/router';
@@ -28,6 +31,7 @@ export function DiaryView({ date }: { date: string }) {
   const orphanMeals = [...new Set((entries ?? []).map((e) => e.meal))].filter((id) => !meals.some((m) => m.id === id));
   const sections: MealId[] = [...meals.map((m) => m.id), ...orphanMeals];
   const parts = (entries ?? []).map(entryNutrients);
+  const totals = sum(parts);
   const isToday = date === todayISO();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const yesterday = useLiveQuery(() => db.entries.where('date').equals(addDays(date, -1)).sortBy('createdAt'), [date]);
@@ -65,6 +69,46 @@ export function DiaryView({ date }: { date: string }) {
     for (const f of foods) if (f?.image && f.source !== 'recipe') map.set(f.id, f.image);
     return map;
   }, [date, showImages]);
+
+  const friends = settings?.friends ?? [];
+  const today = useToday();
+  const { friend, slots, index } = usePeople(friends);
+  const slotOf = (feed: string) => slots.find((s) => s.feed === feed && s.date === date);
+  const shared = sharedWindow(today);
+  const myDays = useLiveQuery(
+    async () =>
+      new Set(
+        (await db.entries
+          .where('date')
+          .between(addDays(shared[0], -LOGGED_DAYS), shared[0], true, true)
+          .uniqueKeys()) as string[],
+      ),
+    [shared[0]],
+  );
+  const chips: PersonChip[] = [
+    { feed: null, name: '', progress: entries?.length && goals.kcal > 0 ? totals.kcal / goals.kcal : undefined },
+    ...friends.map((f) => {
+      const day = slotOf(f.feed)?.day;
+      const kcal = sum(toEntries(day, date).map(entryNutrients)).kcal;
+      return {
+        feed: f.feed,
+        name: f.name,
+        progress: day?.entries.length && day.goals.kcal > 0 ? kcal / day.goals.kcal : undefined,
+      };
+    }),
+  ];
+
+  const [copied, setCopied] = useState<{ ids: number[]; meal: string } | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), 6000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  async function undoCopy() {
+    if (!copied) return;
+    await db.entries.bulkDelete(copied.ids);
+    setCopied(null);
+  }
 
   return (
     <>
@@ -105,94 +149,164 @@ export function DiaryView({ date }: { date: string }) {
       )}
 
       <main className="page with-nav" style={loaded ? undefined : { visibility: 'hidden' }}>
-        <Summary parts={parts} goals={goals} pinGoals={pinGoals} />
-
-        {sections.map((meal) => {
-          const list = (entries ?? []).filter((e) => e.meal === meal);
-          const mealTotals = sum(list.map(entryNutrients));
-          // Only what isn't logged today yet.
-          const sameAsYesterday = notYetCopied(
-            (yesterday ?? []).filter((e) => e.meal === meal),
-            list,
-          );
-          const thumbs = showImages && list.some((e) => images?.has(e.foodId));
-          const thumb = (e: Entry) => (thumbs ? { image: images?.get(e.foodId) } : undefined);
-          return (
-            <section key={meal} className="card meal">
-              <div className="meal-head">
-                <h2>{mealLabel(meal, meals)}</h2>
-                <span className="muted">{list.length ? `${fmtKcal(mealTotals.kcal)} kcal` : ''}</span>
-              </div>
-              {list.length > 0 && (
-                <div className="meal-macros">
-                  {(['protein', 'carbs', 'fat'] as const).map((k) => (
-                    <span key={k} className={k}>
-                      {fmt(mealTotals[k])} g {t(`macro.${k}Short`)}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {list.length > 0 && (
-                <ul className="list">
-                  {groupEntries(list).map((item) => {
-                    if (!Array.isArray(item))
-                      return (
-                        <EntryRow
-                          key={item.id}
-                          e={item}
-                          thumb={thumb(item)}
-                          onDelete={() => remove([item], entryTitle(item))}
-                        />
-                      );
-                    const name = item[0].recipeName ?? '';
+        {friends.length > 0 ? (
+          <>
+            <PeopleRow people={chips} active={friend?.feed ?? null} />
+            <PeopleSwipe index={index} feeds={[null, ...friends.map((f) => f.feed)]}>
+              {[
+                <Summary key="me" parts={parts} goals={goals} pinGoals={pinGoals} />,
+                ...friends.map((f) => {
+                  if (f.gone) {
                     return (
-                      <li key={item[0].group} className="recipe-group">
-                        <ul className="list">
-                          <SwipeRow deleteLabel={t('diary.deleteRecipe', { name })} onDelete={() => remove(item, name)}>
-                            <button
-                              className="row group-head"
-                              onClick={() => push(`/group/${date}/${encodeURIComponent(item[0].group!)}`)}
-                              aria-label={t('group.open', { name })}
-                            >
-                              <span className="row-main">
-                                <span className="row-sub">{t('diary.fromRecipe', { name })}</span>
-                              </span>
-                              <span className="row-sub">
-                                {fmtKcal(sum(item.map(entryNutrients)).kcal)} kcal <Icon name="next" size={14} />
-                              </span>
-                            </button>
-                          </SwipeRow>
-                          {item.map((e) => (
-                            <EntryRow
-                              key={e.id}
-                              e={e}
-                              inGroup
-                              thumb={thumb(e)}
-                              onDelete={() => remove([e], entryTitle(e))}
-                            />
-                          ))}
-                        </ul>
-                      </li>
+                      <section key={f.feed} className="card summary">
+                        <PersonHead friend={f} />
+                      </section>
                     );
-                  })}
-                </ul>
-              )}
-              <button className="add-link" onClick={() => push(`/add/${date}/${meal}`)}>
-                <Icon name="plus" size={18} /> {t('diary.addFood')}
-              </button>
-              {sameAsYesterday.length > 0 && (
-                <button className="add-link secondary" onClick={() => copyEntries(sameAsYesterday, date)}>
-                  <Icon name="copy" size={18} />{' '}
-                  {t('diary.copyYesterday', {
-                    count: sameAsYesterday.length,
-                    kcal: fmtKcal(sum(sameAsYesterday.map(entryNutrients)).kcal),
-                  })}
+                  }
+                  const theirs = slots.filter((s) => s.feed === f.feed);
+                  const day = slotOf(f.feed)?.day;
+                  const streak = myDays ? sharedStreak(myDays, loggedDates(theirs), today) : 0;
+                  const updated = slotOf(f.feed)?.updated ?? Math.max(0, ...theirs.map((s) => s.updated));
+                  return (
+                    <Summary
+                      key={f.feed}
+                      parts={toEntries(day, date).map(entryNutrients)}
+                      goals={
+                        day?.goals ??
+                        theirs
+                          .map((s) => s.day?.goals)
+                          .filter((g) => !!g)
+                          .pop() ??
+                        goals
+                      }
+                      pinGoals={pinGoals}
+                      header={<PersonHead friend={f} updated={updated || undefined} />}
+                      footer={
+                        streak >= 2 ? <p className="streak">🔥 {t('friends.streak', { n: streak })}</p> : undefined
+                      }
+                    />
+                  );
+                }),
+              ]}
+            </PeopleSwipe>
+          </>
+        ) : (
+          <Summary parts={parts} goals={goals} pinGoals={pinGoals} />
+        )}
+
+        {friend && (
+          <>
+            <FriendDay
+              friend={friend}
+              slot={slotOf(friend.feed)}
+              date={date}
+              today={today}
+              myMeals={meals}
+              onCopied={(ids, meal) => setCopied({ ids, meal })}
+            />
+            <button className="add-link back-to-mine" onClick={() => setPerson(null)}>
+              <Icon name="prev" size={18} /> {t('friends.backToMine')}
+            </button>
+          </>
+        )}
+
+        {!friend &&
+          sections.map((meal) => {
+            const list = (entries ?? []).filter((e) => e.meal === meal);
+            const mealTotals = sum(list.map(entryNutrients));
+            // Only what isn't logged today yet.
+            const sameAsYesterday = notYetCopied(
+              (yesterday ?? []).filter((e) => e.meal === meal),
+              list,
+            );
+            const thumbs = showImages && list.some((e) => images?.has(e.foodId));
+            const thumb = (e: Entry) => (thumbs ? { image: images?.get(e.foodId) } : undefined);
+            return (
+              <section key={meal} className="card meal">
+                <div className="meal-head">
+                  <h2>{mealLabel(meal, meals)}</h2>
+                  <span className="muted">{list.length ? `${fmtKcal(mealTotals.kcal)} kcal` : ''}</span>
+                </div>
+                {list.length > 0 && (
+                  <div className="meal-macros">
+                    {(['protein', 'carbs', 'fat'] as const).map((k) => (
+                      <span key={k} className={k}>
+                        {fmt(mealTotals[k])} g {t(`macro.${k}Short`)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {list.length > 0 && (
+                  <ul className="list">
+                    {groupEntries(list).map((item) => {
+                      if (!Array.isArray(item))
+                        return (
+                          <EntryRow
+                            key={item.id}
+                            e={item}
+                            thumb={thumb(item)}
+                            onDelete={() => remove([item], entryTitle(item))}
+                          />
+                        );
+                      const name = item[0].recipeName ?? '';
+                      return (
+                        <li key={item[0].group} className="recipe-group">
+                          <ul className="list">
+                            <SwipeRow
+                              deleteLabel={t('diary.deleteRecipe', { name })}
+                              onDelete={() => remove(item, name)}
+                            >
+                              <button
+                                className="row group-head"
+                                onClick={() => push(`/group/${date}/${encodeURIComponent(item[0].group!)}`)}
+                                aria-label={t('group.open', { name })}
+                              >
+                                <span className="row-main">
+                                  <span className="row-sub">{t('diary.fromRecipe', { name })}</span>
+                                </span>
+                                <span className="row-sub">
+                                  {fmtKcal(sum(item.map(entryNutrients)).kcal)} kcal <Icon name="next" size={14} />
+                                </span>
+                              </button>
+                            </SwipeRow>
+                            {item.map((e) => (
+                              <EntryRow
+                                key={e.id}
+                                e={e}
+                                inGroup
+                                thumb={thumb(e)}
+                                onDelete={() => remove([e], entryTitle(e))}
+                              />
+                            ))}
+                          </ul>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                <button className="add-link" onClick={() => push(`/add/${date}/${meal}`)}>
+                  <Icon name="plus" size={18} /> {t('diary.addFood')}
                 </button>
-              )}
-            </section>
-          );
-        })}
+                {sameAsYesterday.length > 0 && (
+                  <button className="add-link secondary" onClick={() => copyEntries(sameAsYesterday, date)}>
+                    <Icon name="copy" size={18} />{' '}
+                    {t('diary.copyYesterday', {
+                      count: sameAsYesterday.length,
+                      kcal: fmtKcal(sum(sameAsYesterday.map(entryNutrients)).kcal),
+                    })}
+                  </button>
+                )}
+              </section>
+            );
+          })}
       </main>
+
+      {copied && (
+        <div className="snackbar" role="status">
+          <span>{t('friends.copied', { meal: copied.meal })}</span>
+          <button onClick={undoCopy}>{t('diary.undo')}</button>
+        </div>
+      )}
 
       {undo && (
         <div className="snackbar" role="status">
@@ -201,13 +315,15 @@ export function DiaryView({ date }: { date: string }) {
         </div>
       )}
 
-      <button
-        className="fab"
-        aria-label={t('diary.addFood')}
-        onClick={() => push(`/add/${date}/${isToday ? mealForTime(new Date(), meals) : meals[meals.length - 1].id}`)}
-      >
-        <Icon name="plus" size={28} />
-      </button>
+      {!friend && (
+        <button
+          className="fab"
+          aria-label={t('diary.addFood')}
+          onClick={() => push(`/add/${date}/${isToday ? mealForTime(new Date(), meals) : meals[meals.length - 1].id}`)}
+        >
+          <Icon name="plus" size={28} />
+        </button>
+      )}
       <BottomNav active="diary" />
     </>
   );
