@@ -9,17 +9,30 @@ import { BottomNav } from '../components/Layout';
 import { PeopleRow, PeopleSwipe, usePeople, type PersonChip } from '../components/People';
 import { Summary } from '../components/Summary';
 import { SwipeRow } from '../components/SwipeRow';
+import { backupNudge, nudgeDue } from '../lib/autobackup';
 import { addDays, dayLabel, mealForTime, todayISO } from '../lib/dates';
 import { copyEntries, DEFAULT_SETTINGS, db, notYetCopied } from '../lib/db';
 import { amountLabel, entryTitle, groupEntries } from '../lib/entries';
 import { LOGGED_DAYS, loggedDates, setPerson, sharedStreak, sharedWindow, toEntries } from '../lib/friends';
 import { mealsOf, useSettingsState, useToday } from '../lib/hooks';
 import { t } from '../lib/i18n';
+import { apiUrl } from '../lib/lookup';
 import { entryNutrients, fmt, fmtKcal, resolveGoals, sum } from '../lib/nutrition';
 import { push, replace } from '../lib/router';
 import { mealLabel, type Entry, type MealId } from '../lib/types';
 
 export { amountLabel, entryTitle, groupEntries } from '../lib/entries';
+
+const PUT_OFF_KEY = 'matlogg.backupNudge';
+type PutOff = { on: boolean; code: number; at: number };
+function readPutOff(): PutOff {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PUT_OFF_KEY) ?? 'null') as Partial<PutOff> | null;
+    return { on: !!saved?.on, code: Number(saved?.code) || 0, at: Number(saved?.at) || 0 };
+  } catch {
+    return { on: true, code: 2, at: 0 };
+  }
+}
 
 export function DiaryView({ date }: { date: string }) {
   const settings = useSettingsState();
@@ -97,6 +110,27 @@ export function DiaryView({ date }: { date: string }) {
       };
     }),
   ];
+
+  const loggedDays = useLiveQuery(async () => (await db.entries.orderBy('date').uniqueKeys()).length, []);
+  const [putOff, setPutOff] = useState(() => readPutOff());
+  const wanted = !settings || !apiUrl() || loggedDays == null ? null : backupNudge(settings.backup, loggedDays);
+  const nudge =
+    wanted === 'on'
+      ? putOff.on
+        ? null
+        : wanted
+      : wanted === 'code'
+        ? nudgeDue(putOff.code, putOff.at)
+          ? wanted
+          : null
+        : null;
+  const laterNudge = () => {
+    const next = nudge === 'on' ? { ...putOff, on: true } : { ...putOff, code: putOff.code + 1, at: Date.now() };
+    setPutOff(next);
+    try {
+      localStorage.setItem(PUT_OFF_KEY, JSON.stringify(next));
+    } catch {}
+  };
 
   const [copied, setCopied] = useState<{ ids: number[]; meal: string } | null>(null);
   useEffect(() => {
@@ -192,6 +226,20 @@ export function DiaryView({ date }: { date: string }) {
           </>
         ) : (
           <Summary parts={parts} goals={goals} pinGoals={pinGoals} />
+        )}
+
+        {nudge && (
+          <section className="card demo-offer">
+            <p>{nudge === 'on' ? t('backup.nudgeOn', { n: loggedDays ?? 0 }) : t('backup.nudgeCode')}</p>
+            <div className="button-row">
+              <button className="btn primary" onClick={() => push('/settings/data')}>
+                {nudge === 'on' ? t('backup.nudgeOnAction') : t('backup.nudgeCodeAction')}
+              </button>
+              <button className="btn secondary" onClick={laterNudge}>
+                {t('backup.nudgeLater')}
+              </button>
+            </div>
+          </section>
         )}
 
         {friend && (

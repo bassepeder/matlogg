@@ -2,6 +2,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type KeyboardEvent,
   type PointerEvent,
@@ -11,10 +12,11 @@ import {
 import { FriendsSettings } from '../components/FriendsSettings';
 import { Icon, type IconName } from '../components/Icon';
 import { MealPicker, TopBar } from '../components/Layout';
+import { lastBackupAt, subscribeBackup, turnOffBackup } from '../lib/autobackup';
 import { downloadBlob, exportBackup, importBackup, parseBackup } from '../lib/backup';
 import { fmtMetric } from '../lib/body';
 import { countMealEntries, deleteAllData, removeMeal, restoreMeal, saveMeals, saveSettings } from '../lib/db';
-import { stopSharing } from '../lib/friends';
+import { agoLabel, stopSharing } from '../lib/friends';
 import { mealsOf, useMatvaretabellen, useSettings } from '../lib/hooks';
 import { detectLang, getLangSetting, setLangSetting, t, type LangSetting } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
@@ -546,6 +548,7 @@ function GoalsPage({ settings }: { settings: Settings }) {
 }
 
 function Menu({ settings, demo }: { settings: Settings; demo: boolean }) {
+  const backedUpAt = useSyncExternalStore(subscribeBackup, lastBackupAt);
   const meals = mealsOf(settings);
   const g = resolveGoals(settings.goals);
   const goals = `${fmt(g.kcal)} kcal · ${fmt(g.protein)} g ${t('macro.proteinShort')}`;
@@ -563,7 +566,13 @@ function Menu({ settings, demo }: { settings: Settings; demo: boolean }) {
   ].join(' · ');
   const backup = demo ? undefined : settings.backup;
   const unsaved = !!backup && !backup.saved;
-  const data = !backup ? t('settings.menuBackupOff') : unsaved ? t('settings.menuCodeUnsaved') : t('backup.on');
+  const backupStatus = !backup
+    ? t('settings.menuBackupOff')
+    : unsaved
+      ? t('settings.menuCodeUnsaved')
+      : backedUpAt
+        ? t('backup.last', { when: agoLabel(backedUpAt) })
+        : t('backup.on');
 
   return (
     <>
@@ -698,7 +707,9 @@ function DataPage({ demo }: { demo: boolean }) {
 
   async function deleteAll() {
     if (!confirm(t('settings.deleteAllConfirm'))) return;
+    // Also remove the shared days and the backup from the server, and carry on if it can't be reached.
     await stopSharing().catch(() => {});
+    await turnOffBackup().catch(() => {});
     await deleteAllData();
     location.reload();
   }

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 
 import App from './App';
+import { startAutoBackup } from './lib/autobackup';
 import { pruneUnusedFoods } from './lib/db';
 import { startFriendSync } from './lib/friends';
 import { initKeyboardAvoidance } from './lib/keyboard';
@@ -22,6 +23,7 @@ navigator.storage?.persisted?.().then((p) => !p && navigator.storage.persist?.()
 setTimeout(() => pruneUnusedFoods().catch(() => {}), 5000);
 
 void startFriendSync();
+void startAutoBackup();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
