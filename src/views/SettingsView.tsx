@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { BackupSettings } from '../components/BackupSettings';
 import { FriendsSettings } from '../components/FriendsSettings';
 import { Icon, type IconName } from '../components/Icon';
 import { MealPicker, TopBar } from '../components/Layout';
@@ -472,7 +473,7 @@ export function SettingsView({ page }: { page?: string }) {
         {which === 'meals' && <MealsCard meals={mealsOf(settings)} />}
         {which === 'friends' && <FriendsSettings settings={settings} available={!!apiUrl()} demo={demo} />}
         {which === 'appearance' && <AppearancePage settings={settings} />}
-        {which === 'data' && <DataPage demo={demo} />}
+        {which === 'data' && <DataPage settings={settings} demo={demo} />}
         {which === 'about' && <AboutPage />}
       </main>
     </>
@@ -671,7 +672,7 @@ function AppearancePage({ settings }: { settings: Settings }) {
   );
 }
 
-function DataPage({ demo }: { demo: boolean }) {
+function DataPage({ settings, demo }: { settings: Settings; demo: boolean }) {
   const [message, setMessage] = useState<Message | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -726,6 +727,7 @@ function DataPage({ demo }: { demo: boolean }) {
           <p className="hint">{t('demo.sharingOff')}</p>
         </section>
       )}
+      <BackupSettings settings={settings} available={!demo && !!apiUrl()} />
       <section className="card form" hidden={demo}>
         <p className="hint">{t('settings.dataHint')}</p>
         <div className="button-row even">
