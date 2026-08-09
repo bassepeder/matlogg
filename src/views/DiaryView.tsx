@@ -20,6 +20,7 @@ import { apiUrl } from '../lib/lookup';
 import { entryNutrients, fmt, fmtKcal, resolveGoals, sum } from '../lib/nutrition';
 import { push, replace } from '../lib/router';
 import { mealLabel, type Entry, type MealId } from '../lib/types';
+import { mealSignature, usualMeal, usualNames } from '../lib/usual';
 
 export { amountLabel, entryTitle, groupEntries } from '../lib/entries';
 
@@ -48,6 +49,10 @@ export function DiaryView({ date }: { date: string }) {
   const isToday = date === todayISO();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const yesterday = useLiveQuery(() => db.entries.where('date').equals(addDays(date, -1)).sortBy('createdAt'), [date]);
+  const history = useLiveQuery(
+    () => db.entries.where('date').between(addDays(date, -30), date, true, false).toArray(),
+    [date],
+  );
 
   const [undo, setUndo] = useState<{ entries: Entry[]; name: string } | null>(null);
   useEffect(() => {
@@ -269,6 +274,9 @@ export function DiaryView({ date }: { date: string }) {
             );
             const thumbs = showImages && list.some((e) => images?.has(e.foodId));
             const thumb = (e: Entry) => (thumbs ? { image: images?.get(e.foodId) } : undefined);
+            // Don't offer the usual meal if yesterday's line already offers the same thing.
+            const usual = list.length === 0 && history ? usualMeal(history, meal) : null;
+            const showUsual = usual && mealSignature(usual.entries) !== mealSignature(sameAsYesterday);
             return (
               <section key={meal} className="card meal">
                 <div className="meal-head">
@@ -335,6 +343,15 @@ export function DiaryView({ date }: { date: string }) {
                 <button className="add-link" onClick={() => push(`/add/${date}/${meal}`)}>
                   <Icon name="plus" size={18} /> {t('diary.addFood')}
                 </button>
+                {showUsual && (
+                  <button className="add-link secondary" onClick={() => copyEntries(usual.entries, date)}>
+                    <Icon name="bolt" size={18} />{' '}
+                    {t('diary.usual', {
+                      names: usualNames(usual.entries),
+                      kcal: fmtKcal(sum(usual.entries.map(entryNutrients)).kcal),
+                    })}
+                  </button>
+                )}
                 {sameAsYesterday.length > 0 && (
                   <button className="add-link secondary" onClick={() => copyEntries(sameAsYesterday, date)}>
                     <Icon name="copy" size={18} />{' '}
