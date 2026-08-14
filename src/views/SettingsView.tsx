@@ -17,6 +17,8 @@ import { lastBackupAt, subscribeBackup, turnOffBackup } from '../lib/autobackup'
 import { downloadBlob, exportBackup, importBackup, parseBackup } from '../lib/backup';
 import { fmtMetric } from '../lib/body';
 import { countMealEntries, deleteAllData, removeMeal, restoreMeal, saveMeals, saveSettings } from '../lib/db';
+import { db } from '../lib/db';
+import { enterDemo, exitDemo, isDemo } from '../lib/demo';
 import { agoLabel, stopSharing } from '../lib/friends';
 import { mealsOf, useMatvaretabellen, useSettings } from '../lib/hooks';
 import { detectLang, getLangSetting, setLangSetting, t, type LangSetting } from '../lib/i18n';
@@ -462,7 +464,7 @@ const pageTitle = (page: Page) => t(page === 'friends' ? 'friends.title' : `sett
 
 export function SettingsView({ page }: { page?: string }) {
   const settings = useSettings();
-  const demo = false;
+  const demo = isDemo();
   if (!PAGES.includes(page as Page)) return <Menu settings={settings} demo={demo} />;
   const which = page as Page;
   return (
@@ -474,7 +476,7 @@ export function SettingsView({ page }: { page?: string }) {
         {which === 'friends' && <FriendsSettings settings={settings} available={!!apiUrl()} demo={demo} />}
         {which === 'appearance' && <AppearancePage settings={settings} />}
         {which === 'data' && <DataPage settings={settings} demo={demo} />}
-        {which === 'about' && <AboutPage />}
+        {which === 'about' && <AboutPage demo={demo} />}
       </main>
     </>
   );
@@ -767,7 +769,7 @@ function DataPage({ settings, demo }: { settings: Settings; demo: boolean }) {
   );
 }
 
-function AboutPage() {
+function AboutPage({ demo }: { demo: boolean }) {
   const { table } = useMatvaretabellen();
 
   return (
@@ -798,6 +800,20 @@ function AboutPage() {
         </p>
         <p>{t('settings.aboutLocal')}</p>
         <p className="muted">Matlogg {__APP_VERSION__}</p>
+      </section>
+
+      <h3 className="section-title">{t('demo.title')}</h3>
+      <section className="card form">
+        <p className="hint">{t(demo ? 'demo.inIntro' : 'demo.intro')}</p>
+        {demo ? (
+          <button className="btn primary wide" onClick={() => exitDemo(() => db.delete())}>
+            {t('demo.exitLong')}
+          </button>
+        ) : (
+          <button className="btn secondary wide" onClick={enterDemo}>
+            {t('demo.enter')}
+          </button>
+        )}
       </section>
     </>
   );

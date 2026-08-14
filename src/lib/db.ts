@@ -1,10 +1,12 @@
 import { Dexie, type EntityTable } from 'dexie';
 
 import type { BodyEntry } from './body';
+import { DEMO_DB, isDemo } from './demo';
 import type { FriendSlot } from './friends';
 import { DEFAULT_MEALS, type Entry, type Food, type Meal, type MealId, type Settings } from './types';
 
-export const db = new Dexie('matlogg') as Dexie & {
+// The demo has its own database.
+export const db = new Dexie(isDemo() ? DEMO_DB : 'matlogg') as Dexie & {
   entries: EntityTable<Entry, 'id'>;
   foods: EntityTable<Food, 'id'>;
   settings: EntityTable<Settings, 'id'>;

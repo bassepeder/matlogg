@@ -1,9 +1,11 @@
 import { isISODate, mealForTime } from './lib/dates';
-import { mealsOf, useSettingsState, useToday } from './lib/hooks';
-import { useLang } from './lib/i18n';
+import { db } from './lib/db';
+import { exitDemo, isDemo } from './lib/demo';
+import { useSettingsState, useToday } from './lib/hooks';
+import { t, useLang } from './lib/i18n';
 import { parseNum } from './lib/nutrition';
 import { useRoute } from './lib/router';
-import type { MealId } from './lib/types';
+import { mealsOf, type MealId } from './lib/types';
 import { AddView } from './views/AddView';
 import { BodyLogView } from './views/BodyLogView';
 import { BodyView } from './views/BodyView';
@@ -83,7 +85,13 @@ function View() {
 export default function App() {
   const lang = useLang();
   return (
-    <div className="app" key={lang}>
+    <div className={isDemo() ? 'app demo' : 'app'} key={lang}>
+      {isDemo() && (
+        <div className="demo-banner" role="status">
+          <span>{t('demo.banner')}</span>
+          <button onClick={() => exitDemo(() => db.delete())}>{t('demo.exit')}</button>
+        </div>
+      )}
       <View />
     </div>
   );

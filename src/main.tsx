@@ -5,6 +5,8 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { startAutoBackup } from './lib/autobackup';
 import { pruneUnusedFoods } from './lib/db';
+import { isDemo } from './lib/demo';
+import { seedDemo } from './lib/demoData';
 import { startFriendSync } from './lib/friends';
 import { initKeyboardAvoidance } from './lib/keyboard';
 import { initRouter } from './lib/router';
@@ -25,8 +27,11 @@ setTimeout(() => pruneUnusedFoods().catch(() => {}), 5000);
 void startFriendSync();
 void startAutoBackup();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+const ready = isDemo() ? seedDemo().catch(() => {}) : Promise.resolve();
+void ready.then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );

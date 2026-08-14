@@ -1,5 +1,6 @@
 import { addDays, isISODate, todayISO } from './dates';
 import { db, getSettings, saveSettings } from './db';
+import { isDemo } from './demo';
 import { t } from './i18n';
 import { apiUrl } from './lookup';
 import { OPTIONAL, resolveGoals } from './nutrition';
@@ -363,6 +364,7 @@ let again = false;
 
 // A link sent before anything is logged has to open something.
 export function publishNow(): Promise<void> {
+  if (isDemo()) return Promise.resolve(); // example data is never sent anywhere
   if (publishing) {
     again = true;
     return publishing;
@@ -451,8 +453,15 @@ const lastFetch = new Map<string, number>();
 const FETCH_EVERY_MS = 60_000;
 let refreshing: Promise<void> | null = null;
 
+const feedName = (slots: FriendSlot[]) =>
+  slots
+    .map((s) => s.day?.name)
+    .filter(Boolean)
+    .pop();
+
 // Friends fetched within the last minute are skipped unless `force` is set.
 export function refreshFriends(force = false): Promise<void> {
+  if (isDemo()) return Promise.resolve(); // the demo's friends exist only on this device
   if (refreshing) return refreshing;
   refreshing = (async () => {
     try {
@@ -572,7 +581,7 @@ export async function sendLink(id: ShareIdentity): Promise<boolean> {
 let started = false;
 
 export async function startFriendSync(): Promise<void> {
-  if (started) return;
+  if (started || isDemo()) return;
   started = true;
   const { liveQuery } = await import('dexie');
   let timer: ReturnType<typeof setTimeout> | undefined;

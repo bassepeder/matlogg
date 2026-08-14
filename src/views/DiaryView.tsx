@@ -12,6 +12,7 @@ import { SwipeRow } from '../components/SwipeRow';
 import { backupNudge, nudgeDue } from '../lib/autobackup';
 import { addDays, dayLabel, mealForTime, todayISO } from '../lib/dates';
 import { copyEntries, DEFAULT_SETTINGS, db, notYetCopied } from '../lib/db';
+import { enterDemo, isDemo } from '../lib/demo';
 import { amountLabel, entryTitle, groupEntries } from '../lib/entries';
 import { LOGGED_DAYS, loggedDates, setPerson, sharedStreak, sharedWindow, toEntries } from '../lib/friends';
 import { mealsOf, useSettingsState, useToday } from '../lib/hooks';
@@ -116,9 +117,26 @@ export function DiaryView({ date }: { date: string }) {
     }),
   ];
 
+  const empty = useLiveQuery(async () => (await db.entries.count()) === 0 && (await db.foods.count()) === 0, []);
+  const [declined, setDeclined] = useState(() => {
+    try {
+      return localStorage.getItem('matlogg.demoOffer') === 'no';
+    } catch {
+      return true;
+    }
+  });
+  const showOffer = !!empty && !declined && !isDemo();
+  const dismissOffer = () => {
+    setDeclined(true);
+    try {
+      localStorage.setItem('matlogg.demoOffer', 'no');
+    } catch {}
+  };
+
   const loggedDays = useLiveQuery(async () => (await db.entries.orderBy('date').uniqueKeys()).length, []);
   const [putOff, setPutOff] = useState(() => readPutOff());
-  const wanted = !settings || !apiUrl() || loggedDays == null ? null : backupNudge(settings.backup, loggedDays);
+  const wanted =
+    isDemo() || !settings || !apiUrl() || loggedDays == null ? null : backupNudge(settings.backup, loggedDays);
   const nudge =
     wanted === 'on'
       ? putOff.on
@@ -233,7 +251,7 @@ export function DiaryView({ date }: { date: string }) {
           <Summary parts={parts} goals={goals} pinGoals={pinGoals} />
         )}
 
-        {nudge && (
+        {nudge && !showOffer && (
           <section className="card demo-offer">
             <p>{nudge === 'on' ? t('backup.nudgeOn', { n: loggedDays ?? 0 }) : t('backup.nudgeCode')}</p>
             <div className="button-row">
@@ -242,6 +260,20 @@ export function DiaryView({ date }: { date: string }) {
               </button>
               <button className="btn secondary" onClick={laterNudge}>
                 {t('backup.nudgeLater')}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {showOffer && !friend && (
+          <section className="card demo-offer">
+            <p>{t('demo.offer')}</p>
+            <div className="button-row">
+              <button className="btn primary" onClick={enterDemo}>
+                {t('demo.enter')}
+              </button>
+              <button className="btn secondary" onClick={dismissOffer}>
+                {t('demo.offerDismiss')}
               </button>
             </div>
           </section>

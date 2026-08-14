@@ -1,5 +1,6 @@
 import { collectBackup, importBackup, parseBackup, type Backup } from './backup';
 import { db, getSettings, saveSettings } from './db';
+import { isDemo } from './demo';
 import { decryptBytes, deleteFeed, encryptBytes, getSealed, putSealed, randomBytes, toBase64Url } from './friends';
 import { t } from './i18n';
 import { isPhoto } from './image';
@@ -140,6 +141,7 @@ let running: Promise<'done' | 'unchanged' | 'off'> | null = null;
 
 // Does nothing if nothing has changed. Throws if the upload fails.
 export function backupNow(): Promise<'done' | 'unchanged' | 'off'> {
+  if (isDemo()) return Promise.resolve('off'); // example data is never backed up
   running ??= (async () => {
     try {
       const settings = await getSettings();
@@ -227,7 +229,7 @@ const MIN_GAP_MS = 5 * 60_000; // and don't upload more often than this while th
 let started = false;
 
 export async function startAutoBackup(): Promise<void> {
-  if (started) return;
+  if (started || isDemo()) return;
   started = true;
   const { liveQuery } = await import('dexie');
   let timer: ReturnType<typeof setTimeout> | undefined;
