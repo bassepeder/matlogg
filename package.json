@@ -21,6 +21,7 @@
     "barcode-detector": "^3.2.5",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "fflate": "^0.8.3",
     "preact": "^11.2.0",
     "zxing-wasm": "^3.1.8"
   },
