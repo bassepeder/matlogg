@@ -31,7 +31,8 @@ export function QuickAddView(props: { date?: string; meal?: MealId; entry?: Entr
     const record: Entry = {
       date,
       meal,
-      foodId: 'quick',
+      // keeps the mark on imported meals
+      foodId: e?.foodId || 'quick',
       name: name.trim(),
       source: 'quick',
       grams: 100,

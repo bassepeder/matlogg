@@ -18,12 +18,16 @@ import { LOGGED_DAYS, loggedDates, setPerson, sharedStreak, sharedWindow, toEntr
 import { mealsOf, useSettingsState, useToday } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
+import { MFP_FOOD_ID } from '../lib/mfp';
 import { entryNutrients, fmt, fmtKcal, resolveGoals, sum } from '../lib/nutrition';
 import { push, replace } from '../lib/router';
 import { mealLabel, type Entry, type MealId } from '../lib/types';
 import { mealSignature, usualMeal, usualNames } from '../lib/usual';
 
 export { amountLabel, entryTitle, groupEntries } from '../lib/entries';
+
+// imported MyFitnessPal meals are only totals
+const canLogAgain = (e: Entry) => e.foodId !== MFP_FOOD_ID;
 
 const PUT_OFF_KEY = 'matlogg.backupNudge';
 type PutOff = { on: boolean; code: number; at: number };
@@ -49,9 +53,12 @@ export function DiaryView({ date }: { date: string }) {
   const totals = sum(parts);
   const isToday = date === todayISO();
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const yesterday = useLiveQuery(() => db.entries.where('date').equals(addDays(date, -1)).sortBy('createdAt'), [date]);
+  const yesterday = useLiveQuery(
+    () => db.entries.where('date').equals(addDays(date, -1)).filter(canLogAgain).sortBy('createdAt'),
+    [date],
+  );
   const history = useLiveQuery(
-    () => db.entries.where('date').between(addDays(date, -30), date, true, false).toArray(),
+    () => db.entries.where('date').between(addDays(date, -30), date, true, false).filter(canLogAgain).toArray(),
     [date],
   );
 
