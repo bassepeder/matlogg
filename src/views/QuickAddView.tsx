@@ -32,27 +32,34 @@ export function QuickAddView(props: { date?: string; meal?: MealId; entry?: Entr
       date,
       meal,
       // keeps the mark on imported meals
-      foodId: e?.foodId || 'quick',
+      foodId: entry?.foodId || 'quick',
       name: name.trim(),
       source: 'quick',
       grams: 100,
-      per100: { kcal: kcalValue, protein: macros.protein ?? 0, carbs: macros.carbs ?? 0, fat: macros.fat ?? 0 },
-      createdAt: e?.createdAt ?? Date.now(),
+      // Imported quick adds carry nutrients this form doesn't show.
+      per100: {
+        ...entry?.per100,
+        kcal: kcalValue,
+        protein: macros.protein ?? 0,
+        carbs: macros.carbs ?? 0,
+        fat: macros.fat ?? 0,
+      },
+      createdAt: entry?.createdAt ?? Date.now(),
     };
-    if (e?.id != null) await db.entries.put({ ...record, id: e.id });
+    if (entry?.id != null) await db.entries.put({ ...record, id: entry.id });
     else await db.entries.add(record);
     backToDiary(date);
   }
 
   async function remove() {
-    if (e?.id == null) return;
-    await db.entries.delete(e.id);
+    if (entry?.id == null) return;
+    await db.entries.delete(entry.id);
     backToDiary(date);
   }
 
   return (
     <>
-      <TopBar title={e ? t('quick.editTitle') : t('quick.title', { meal: mealInSentence(meal, meals) })} />
+      <TopBar title={entry ? t('quick.editTitle') : t('quick.title', { meal: mealInSentence(meal, meals) })} />
       <main className="page with-action">
         <section className="card form">
           <label>
