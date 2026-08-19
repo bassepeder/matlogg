@@ -2,8 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import worker, { parseLabelAnswer, type Env } from './worker';
 
-const call = (path: string, init?: RequestInit, env?: Env) =>
-  worker.fetch(new Request(`https://api.test${path}`, init), env);
+const APP = 'https://bassepeder.github.io';
+// Sent from the app's origin unless the test names another.
+const call = (path: string, init?: RequestInit, env?: Env) => {
+  const headers = new Headers(init?.headers);
+  if (!headers.has('Origin')) headers.set('Origin', APP);
+  return worker.fetch(new Request(`https://api.test${path}`, { ...init, headers }), env);
+};
 
 // A fetch that always gives the same answer and records what it was asked.
 const upstream = (body: string, init?: ResponseInit) =>
@@ -29,15 +34,45 @@ describe('VetDuAt route', () => {
     expect(res.headers.get('Cache-Control')).toBeNull();
   });
 
-  it('does not allow other origins', async () => {
-    vi.stubGlobal('fetch', upstream('{}'));
+  it('refuses other origins', async () => {
+    const fetchMock = upstream('{}');
+    vi.stubGlobal('fetch', fetchMock);
     const res = await call('/api/products/search', {
       method: 'POST',
       body: '{}',
       headers: { Origin: 'https://example.com' },
     });
-    expect(res.headers.get('Access-Control-Allow-Origin')).not.toBe('https://example.com');
-    expect(res.headers.get('Access-Control-Allow-Origin')).not.toBe('*');
+    expect(res.status).toBe(403);
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe(APP);
+    const none = await worker.fetch(new Request('https://api.test/kassal/search?q=melk'), { KASSAL_API_KEY: 'k' });
+    expect(none.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('only forwards the calls the app makes', async () => {
+    const fetchMock = upstream('{}', { headers: { 'Content-Type': 'application/json', 'Set-Cookie': 'a=b' } });
+    vi.stubGlobal('fetch', fetchMock);
+    expect((await call('/api/users', { method: 'POST', body: '{}' })).status).toBe(404);
+    expect((await call('/api/products/search', { method: 'DELETE' })).status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+    const res = await call('/api/products/3f2a-1b?x=1');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://vetduatbffapi.tradesolution.no/api/products/3f2a-1b');
+    expect(res.headers.get('Content-Type')).toBe('application/json');
+    expect(res.headers.get('Set-Cookie')).toBeNull();
+  });
+
+  it('limits requests per IP', async () => {
+    const fetchMock = upstream('{}');
+    vi.stubGlobal('fetch', fetchMock);
+    const keys: string[] = [];
+    const full = { limit: async ({ key }: { key: string }) => (keys.push(key), { success: false }) };
+    const open = { limit: async () => ({ success: true }) };
+    const from = { headers: { 'CF-Connecting-IP': '203.0.113.7' } };
+    expect((await call('/api/products/abc', from, { LIMIT: full, COSTLY_LIMIT: open })).status).toBe(429);
+    expect((await call('/kassal/search?q=melk', from, { LIMIT: open, COSTLY_LIMIT: full })).status).toBe(429);
+    expect((await call('/label', { ...from, method: 'POST' }, { LIMIT: open, COSTLY_LIMIT: full })).status).toBe(429);
+    expect((await call('/api/products/abc', from, { LIMIT: open, COSTLY_LIMIT: full })).status).toBe(200);
+    expect(keys).toEqual(['203.0.113.7', '203.0.113.7', '203.0.113.7']);
   });
 
   it('allows localhost dev and preview', async () => {
@@ -51,13 +86,13 @@ describe('VetDuAt route', () => {
       body: '{}',
       headers: { Origin: 'http://localhost:9999' },
     });
-    expect(other.headers.get('Access-Control-Allow-Origin')).toBe('https://bassepeder.github.io');
+    expect(other.status).toBe(403);
   });
 
-  it('caches product images for a week', async () => {
+  it('caches product images for a week, whatever the origin', async () => {
     const fetchMock = upstream('img', { headers: { 'Content-Type': 'image/jpeg' } });
     vi.stubGlobal('fetch', fetchMock);
-    const res = await call('/api/images/medium/7038010068157/7080000083435');
+    const res = await worker.fetch(new Request('https://api.test/api/images/medium/7038010068157/7080000083435'));
     expect(fetchMock.mock.calls[0][1]?.cf).toEqual({ cacheEverything: true, cacheTtl: 604800 });
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=604800, immutable');
   });
@@ -173,8 +208,11 @@ function fakeDb() {
   const days = new Map<string, Row>();
   const run = (sql: string, a: Arg[]): unknown => {
     const feed = String(a[0]);
-    if (sql.startsWith('SELECT feed FROM share_feeds') || sql.startsWith('SELECT write_hash'))
-      return feeds.get(feed) ?? null;
+    if (sql.startsWith('SELECT write_hash')) return feeds.get(feed) ?? null;
+    if (sql.startsWith('SELECT feed FROM share_feeds')) return feeds.get(feed)?.write_hash ? feeds.get(feed) : null;
+    if (sql.startsWith("SELECT date FROM share_days WHERE feed = ? AND date = 'backup'"))
+      return days.get(`${feed}|backup`) ?? null;
+    if (sql.startsWith('UPDATE share_feeds SET write_hash')) return feeds.set(feed, { feed, write_hash: '' });
     if (sql.startsWith('SELECT date'))
       return [...days.values()]
         .filter((d) => d.feed === feed)
@@ -266,6 +304,22 @@ describe('shared days', () => {
     expect(days.size).toBe(0);
   });
 
+  it('keeps a stopped feed from being claimed, but frees a backup feed', async () => {
+    const { env } = fakeDb();
+    const other = 'x'.repeat(43);
+    const stop = (f: string) => call(`/share/${f}`, { method: 'DELETE', headers: { 'X-Write-Key': key } }, env);
+    await put(env, today, 'mine');
+    await stop(feed);
+    expect((await put(env, today, 'forged', other)).status).toBe(403);
+    expect((await put(env, today, 'again')).status).toBe(403);
+    expect((await call(`/share/${feed}`, undefined, env)).status).toBe(404);
+
+    const backupFeed = 'b'.repeat(32);
+    await put(env, 'backup', 'diary', key, backupFeed);
+    await stop(backupFeed);
+    expect((await put(env, 'backup', 'diary', key, backupFeed)).status).toBe(200);
+  });
+
   it('deletes one day', async () => {
     const { env } = fakeDb();
     await put(env, today, 'a');
@@ -287,6 +341,7 @@ describe('shared days', () => {
     expect((await put(env, 'backup', 'x'.repeat(1_900_001))).status).toBe(413);
     expect((await put(env, today, 'x', key, 'not-a-feed')).status).toBe(404);
     expect((await put(env, 'DROP TABLE', 'x')).status).toBe(404);
+    expect((await put(env, 'notes', 'x')).status).toBe(404);
     expect((await call(`/share/${feed}`, undefined, {})).status).toBe(501);
   });
 });

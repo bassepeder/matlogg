@@ -11,3 +11,18 @@ binding = "AI"
 binding = "DB"
 database_name = "matlogg-share"
 database_id = "7ca3e4ee-1bfb-4196-b058-f51846f86da1"
+
+# COSTLY_LIMIT is /label and /kassal/search.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+[ratelimits.simple]
+limit = 300
+period = 60
+
+[[ratelimits]]
+name = "COSTLY_LIMIT"
+namespace_id = "1002"
+[ratelimits.simple]
+limit = 20
+period = 60

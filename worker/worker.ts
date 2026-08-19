@@ -12,10 +12,17 @@ interface LabelModel {
   run(model: string, input: unknown): Promise<unknown>;
 }
 
+interface RateLimit {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 export interface Env {
   KASSAL_API_KEY?: string;
   AI?: LabelModel;
   DB?: D1Database;
+  // Per IP, with the numbers in wrangler.toml.
+  LIMIT?: RateLimit;
+  COSTLY_LIMIT?: RateLimit;
 }
 
 type Cors = Record<string, string>;
@@ -25,8 +32,7 @@ const SITE = 'https://vetduat.no';
 
 const IMAGE_TTL = 7 * 24 * 60 * 60;
 
-// Scheme and host only. An empty list allows any origin, and an origin that isn't listed
-// gets the first one back. The localhost ones are vite dev and vite preview.
+// An empty list allows any origin.
 const ALLOW_ORIGINS = ['https://bassepeder.github.io', 'http://localhost:5173', 'http://localhost:4173'];
 
 const KASSAL = 'https://kassal.app/api/v1';
@@ -162,8 +168,8 @@ async function readLabel(request: Request, env: Env, cors: Cors): Promise<Respon
       max_tokens: 300,
       temperature: 0,
     });
-  } catch (e) {
-    return json({ error: 'ai_failed', detail: (e instanceof Error ? e.message : String(e)).slice(0, 200) }, 502, cors);
+  } catch {
+    return json({ error: 'ai_failed' }, 502, cors);
   }
   const nutrition = parseLabelAnswer(isRecord(result) && result.response != null ? result.response : result);
   return nutrition ? json({ nutrition }, 200, cors) : json({ error: 'no_table' }, 422, cors);
@@ -193,14 +199,17 @@ async function sha256(text: string): Promise<string> {
 async function share(request: Request, url: URL, env: Env, cors: Cors): Promise<Response> {
   const db = env.DB;
   if (!db) return json({ error: 'not_configured' }, 501, cors);
-  const m = url.pathname.match(/^\/share\/([a-f0-9]{32})(?:\/(\d{4}-\d{2}-\d{2}|[a-z]{3,12}))?$/);
+  const m = url.pathname.match(/^\/share\/([a-f0-9]{32})(?:\/(\d{4}-\d{2}-\d{2}|recipes|logged|backup))?$/);
   if (!m) return json({ error: 'not_found' }, 404, cors);
   const feed = m[1];
   const slot: string | undefined = m[2];
   const noStore = { 'Cache-Control': 'no-store' };
 
   if (request.method === 'GET' && !slot) {
-    const known = await db.prepare('SELECT feed FROM share_feeds WHERE feed = ?').bind(feed).first<{ feed: string }>();
+    const known = await db
+      .prepare("SELECT feed FROM share_feeds WHERE feed = ? AND write_hash != ''")
+      .bind(feed)
+      .first<{ feed: string }>();
     if (!known) return json({ error: 'gone' }, 404, cors, noStore);
     const { results } = await db
       .prepare('SELECT date, data, updated FROM share_days WHERE feed = ? ORDER BY date')
@@ -219,9 +228,16 @@ async function share(request: Request, url: URL, env: Env, cors: Cors): Promise<
   if (owner && owner.write_hash !== hash) return json({ error: 'forbidden' }, 403, cors);
 
   if (request.method === 'DELETE' && !slot) {
+    // An old link must not be able to claim the id.
+    const backup = await db
+      .prepare("SELECT date FROM share_days WHERE feed = ? AND date = 'backup'")
+      .bind(feed)
+      .first<{ date: string }>();
     await db.batch([
       db.prepare('DELETE FROM share_days WHERE feed = ?').bind(feed),
-      db.prepare('DELETE FROM share_feeds WHERE feed = ?').bind(feed),
+      backup
+        ? db.prepare('DELETE FROM share_feeds WHERE feed = ?').bind(feed)
+        : db.prepare("UPDATE share_feeds SET write_hash = '' WHERE feed = ?").bind(feed),
     ]);
     return json({ ok: true }, 200, cors);
   }
@@ -272,9 +288,15 @@ function corsHeaders(origin: string): Cors {
   };
 }
 
+const isImagePath = (path: string) => path.startsWith('/api/images/');
+const VETDUAT_ROUTES = /^(POST \/api\/products\/search|GET \/api\/products\/[\w-]+|GET \/api\/images\/[\w/-]+)$/;
+
 async function vetduat(request: Request, url: URL, cors: Cors): Promise<Response> {
-  const upstream = UPSTREAM + url.pathname + url.search;
-  const isImage = url.pathname.startsWith('/api/images/');
+  if (!VETDUAT_ROUTES.test(`${request.method} ${url.pathname}`)) {
+    return new Response('Not found', { status: 404, headers: cors });
+  }
+  const upstream = UPSTREAM + url.pathname;
+  const isImage = isImagePath(url.pathname);
   const headers = new Headers();
   headers.set('Origin', SITE);
   headers.set('Referer', SITE + '/');
@@ -285,7 +307,7 @@ async function vetduat(request: Request, url: URL, cors: Cors): Promise<Response
   const init: RequestInit = {
     method: request.method,
     headers,
-    body: request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.arrayBuffer(),
+    body: request.method === 'POST' ? await request.arrayBuffer() : undefined,
   };
 
   let res: Response;
@@ -295,9 +317,9 @@ async function vetduat(request: Request, url: URL, cors: Cors): Promise<Response
     return new Response('Upstream unreachable', { status: 502, headers: cors });
   }
 
-  const out = new Headers(res.headers);
-  for (const [k, v] of Object.entries(cors)) out.set(k, v);
-  out.delete('Access-Control-Allow-Credentials');
+  const out = new Headers(cors);
+  const type = res.headers.get('Content-Type');
+  if (type) out.set('Content-Type', type);
   if (isImage && res.ok) out.set('Cache-Control', `public, max-age=${IMAGE_TTL}, immutable`);
   return new Response(res.body, { status: res.status, headers: out });
 }
@@ -308,6 +330,16 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     const url = new URL(request.url);
+    // Images are exempt: the app loads them without a referrer, so they carry no Origin.
+    const origin = request.headers.get('Origin') ?? '';
+    if (ALLOW_ORIGINS.length && !ALLOW_ORIGINS.includes(origin) && !isImagePath(url.pathname)) {
+      return json({ error: 'forbidden' }, 403, cors);
+    }
+    const costly = url.pathname === '/label' || url.pathname === '/kassal/search';
+    const limiter = costly ? env.COSTLY_LIMIT : env.LIMIT;
+    const ip = request.headers.get('CF-Connecting-IP') ?? '';
+    if (limiter && !(await limiter.limit({ key: ip })).success) return json({ error: 'rate_limited' }, 429, cors);
+
     if (url.pathname.startsWith('/kassal/')) return kassal(url, env, ctx, cors);
     if (url.pathname === '/label') return readLabel(request, env, cors);
     if (url.pathname.startsWith('/share/')) return share(request, url, env, cors);

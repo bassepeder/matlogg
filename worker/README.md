@@ -33,7 +33,8 @@ This runs inside Cloudflare's free daily allowance.
 Both are rows in a D1 database. The app encrypts everything before sending it, so
 what's stored is unreadable without the key in the share link or the recovery code. A
 feed belongs to whoever wrote to it first, and after that writing needs the same write
-key. Shared days older than three weeks are deleted.
+key. Shared days older than three weeks are deleted. Once sharing is stopped, the feed's
+id can't be used again.
 
 ## Deploying your own
 
@@ -70,5 +71,6 @@ Wrangler prints the worker's address. Two things have to match it:
   from.
 - `API` in `src/lib/lookup.ts` must hold the worker's address and those same origins.
 
-`ALLOW_ORIGINS` only stops browsers on other sites from reading the answers. Scripts
-can still call the worker, so keep an eye on the free plan's 100,000 requests a day.
+Requests from any other origin are refused, apart from product images. A script can
+fake its origin, so each IP is also limited to 300 requests a minute, and to 20 for
+`/label` and Kassalapp searches. The numbers are in `wrangler.toml`.
