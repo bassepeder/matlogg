@@ -1,7 +1,7 @@
 import { mergeBody, type BodyEntry } from './body';
 import { db } from './db';
 import { t } from './i18n';
-import type { Entry, Food, Settings } from './types';
+import { mealsOf, type Entry, type Food, type Settings } from './types';
 
 export interface Backup {
   app: 'matlogg';
@@ -46,13 +46,31 @@ const sameEntry = (e: Entry) => [e.date, e.meal, e.foodId, e.name, e.grams, e.cr
 
 // Importing never overwrites anything already on the device. Entries are matched by content
 // and foods by id. For weigh-ins on the same day, the most recent edit wins.
-export async function importBackup(backup: Backup): Promise<{ added: number; skipped: number; body: number }> {
+//
+// Only a restore takes the file's recovery code and share identity. Merging them would send
+// this diary to whoever made the file.
+export async function importBackup(
+  backup: Backup,
+  trusted = false,
+): Promise<{ added: number; skipped: number; body: number }> {
   return db.transaction('rw', [db.entries, db.foods, db.settings, db.body], async () => {
     await db.foods.bulkPut(backup.foods);
     const have = new Set((await db.entries.toArray()).map(sameEntry));
+    const hadDiary = have.size > 0;
     const fresh = backup.entries.filter((e) => !have.has(sameEntry(e)) && have.add(sameEntry(e)));
     await db.entries.bulkAdd(fresh.map(({ id: _id, ...e }) => e));
-    if (backup.settings.length) await db.settings.bulkPut(backup.settings);
+    const mine = await db.settings.get('app');
+    // A file's settings are only used on a device without a diary.
+    if (trusted || !mine || !hadDiary) {
+      const keys = { backup: mine?.backup, share: mine?.share, friends: mine?.friends };
+      await db.settings.bulkPut(backup.settings.map((s) => (trusted ? s : { ...s, ...keys })));
+    } else {
+      const meals = mine.meals?.length ? mine.meals : DEFAULT_MEALS;
+      const theirs = backup.settings.find((s) => s.id === 'app')?.meals ?? [];
+      const used = new Set(fresh.map((e) => e.meal));
+      const missing = theirs.filter((m) => used.has(m.id) && !meals.some((x) => x.id === m.id));
+      if (missing.length) await db.settings.put({ ...mine, meals: [...meals, ...missing] });
+    }
     const body = mergeBody(await db.body.toArray(), backup.body);
     await db.body.bulkPut(body.put);
     return { added: fresh.length, skipped: backup.entries.length - fresh.length, body: body.put.length };

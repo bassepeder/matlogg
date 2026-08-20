@@ -217,7 +217,7 @@ export async function restoreFromCode(
   if (!sealed) throw new Error(t('backup.notFound'));
   const backup = await open(id.key, sealed.data);
   if (!backup) throw new Error(t('backup.notFound'));
-  const result = await importBackup(keepPhotos(backup, await db.foods.toArray()));
+  const result = await importBackup(keepPhotos(backup, await db.foods.toArray()), true);
   // The restore overwrote our settings.
   await saveSettings({ backup: { code, created: Date.now(), saved: true } });
   write(HASH_KEY, null);

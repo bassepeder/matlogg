@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { importBackup, parseBackup } from './backup';
 import type { BodyEntry } from './body';
 import { db } from './db';
-import type { Entry } from './types';
+import type { Entry, Settings } from './types';
 
 const e = (id: number, name: string, createdAt: number): Entry => ({
   id,
@@ -17,7 +17,7 @@ const e = (id: number, name: string, createdAt: number): Entry => ({
   per100: { kcal: 100, protein: 1, carbs: 1, fat: 1 },
   createdAt,
 });
-const backup = (entries: Entry[], body: BodyEntry[] = []) =>
+const backup = (entries: Entry[], body: BodyEntry[] = [], settings: Settings[] = []) =>
   parseBackup(
     JSON.stringify({
       app: 'matlogg',
@@ -25,7 +25,7 @@ const backup = (entries: Entry[], body: BodyEntry[] = []) =>
       exportedAt: '2026-11-20T10:00:00Z',
       entries,
       foods: [],
-      settings: [],
+      settings,
       body,
     }),
   );
@@ -33,6 +33,7 @@ const backup = (entries: Entry[], body: BodyEntry[] = []) =>
 beforeEach(async () => {
   await db.entries.clear();
   await db.body.clear();
+  await db.settings.clear();
 });
 
 describe('restoring a backup', () => {
@@ -46,6 +47,38 @@ describe('restoring a backup', () => {
       'Old dinner',
       'Old snack',
     ]);
+  });
+
+  it("keeps this device's keys when importing a file", async () => {
+    const goals = { kcal: 2000, protein: 130, carbs: 220, fat: 67 };
+    const share = (feed: string) => ({ feed, key: 'k', writeKey: 'w', name: 'Me' });
+    const mine: Settings = { id: 'app', goals, backup: { code: 'MINE', created: 1 }, share: share('mine') };
+    const theirs: Settings = {
+      id: 'app',
+      goals: { ...goals, kcal: 1500 },
+      backup: { code: 'THEIRS', created: 2 },
+      share: share('theirs'),
+      friends: [{ feed: 'f', key: 'k', name: 'Them' }],
+    };
+    await db.settings.put(mine);
+    await importBackup(backup([], [], [theirs]));
+    expect(await db.settings.get('app')).toEqual({ ...mine, goals: theirs.goals, friends: undefined });
+
+    await importBackup(backup([], [], [theirs]), true);
+    expect(await db.settings.get('app')).toEqual(theirs);
+  });
+
+  it("keeps this device's settings when it has a diary, and adds the meals new entries need", async () => {
+    const goals = { kcal: 2000, protein: 130, carbs: 220, fat: 67 };
+    const mine: Settings = { id: 'app', goals };
+    const supper = { id: 'custom-supper', name: 'Supper' };
+    const theirs: Settings = { id: 'app', goals: { ...goals, kcal: 1500 }, meals: [{ id: 'lunch' }, supper] };
+    await db.settings.put(mine);
+    await db.entries.add(e(1, 'Breakfast here', 5000));
+    await importBackup(backup([{ ...e(2, 'Soup', 1000), meal: 'custom-supper' }], [], [theirs]));
+    const after = await db.settings.get('app');
+    expect(after?.goals).toEqual(goals);
+    expect(after?.meals?.map((m) => m.id)).toEqual(['breakfast', 'lunch', 'dinner', 'snacks', 'custom-supper']);
   });
 
   it('is idempotent', async () => {
