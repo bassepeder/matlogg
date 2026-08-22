@@ -36,7 +36,7 @@ import { focusOnMount } from '../lib/focus';
 import { useSettingsState, useToday } from '../lib/hooks';
 import { locale, t } from '../lib/i18n';
 import { entryNutrients, fmt, fmtKcal, parseNum, resolveGoals, toInput } from '../lib/nutrition';
-import { push, replace, useRoute } from '../lib/router';
+import { back, push, useRoute } from '../lib/router';
 import type { BodySettings } from '../lib/types';
 
 const HISTORY_SHOWN = 10;
@@ -91,13 +91,9 @@ export function BodyView() {
   const body = settings?.body ?? {};
   const goals = resolveGoals((settings ?? DEFAULT_SETTINGS).goals);
 
-  // Settings links here with ?goal to open the goal sheet.
-  const { query } = useRoute();
-  const [goalOpen, setGoalOpen] = useState(() => query.has('goal'));
-  const closeGoal = () => {
-    setGoalOpen(false);
-    if (query.has('goal')) replace('/body');
-  };
+  const goalOpen = useRoute().query.has('goal');
+  const openGoal = () => push('/body?goal');
+  const closeGoal = () => back('/body');
   const [metric, setMetricState] = useState<BodyMetric>(() => stored('matlogg.bodyMetric', METRICS, 'weight'));
   const [range, setRangeState] = useState<Range>(() => stored('matlogg.bodyRange', RANGES, '3m'));
   const chartRef = useRef<HTMLElement>(null);
@@ -138,7 +134,7 @@ export function BodyView() {
       <header className="topbar">
         <div className="topbar-title">{t('body.title')}</div>
         <div className="topbar-right">
-          <button className="icon-btn" aria-label={t('body.goalButton')} onClick={() => setGoalOpen(true)}>
+          <button className="icon-btn" aria-label={t('body.goalButton')} onClick={openGoal}>
             <Icon name="flag" />
           </button>
         </div>
@@ -150,7 +146,7 @@ export function BodyView() {
         ) : (
           <>
             {series.length > 0 ? (
-              <TrendCard series={series} body={body} today={today} onGoal={() => setGoalOpen(true)} />
+              <TrendCard series={series} body={body} today={today} onGoal={openGoal} />
             ) : (
               <EmptyCard compact />
             )}
