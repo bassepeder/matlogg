@@ -1,5 +1,5 @@
 import { locale } from './i18n';
-import type { Entry, Goals, Nutrients } from './types';
+import type { Entry, Goals, Nutrients, Settings } from './types';
 
 export const OPTIONAL = ['sugar', 'fiber', 'satFat', 'salt'] as const;
 
@@ -57,6 +57,16 @@ export function carbsFromRest(g: Pick<Goals, 'kcal' | 'protein' | 'fat'>): numbe
 
 export function resolveGoals(g: Goals): Goals {
   return g.carbsAuto ? { ...g, carbs: carbsFromRest(g) } : g;
+}
+
+export function goalsOn(settings: Pick<Settings, 'goals' | 'pastGoals'>, date: string): Goals {
+  const past = settings.pastGoals?.find((p) => date <= p.until);
+  return resolveGoals(past?.goals ?? settings.goals);
+}
+
+export function meanGoals(list: Goals[]): Goals {
+  const mean = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => list.reduce((s, g) => s + g[k], 0) / list.length;
+  return { kcal: mean('kcal'), protein: mean('protein'), carbs: mean('carbs'), fat: mean('fat') };
 }
 
 const formatters = new Map<string, Intl.NumberFormat>();

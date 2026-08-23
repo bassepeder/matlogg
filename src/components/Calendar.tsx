@@ -9,12 +9,12 @@ import { Icon } from './Icon';
 
 export function Calendar({
   date,
-  kcalGoal,
+  kcalGoalOn,
   onPick,
   onClose,
 }: {
   date: string;
-  kcalGoal: number;
+  kcalGoalOn: (iso: string) => number;
   onPick: (iso: string) => void;
   onClose: () => void;
 }) {
@@ -65,7 +65,7 @@ export function Calendar({
           ))}
           {cells.map(({ iso, inMonth }) => {
             const kcal = kcalByDay?.get(iso);
-            const status = kcal == null || kcal <= 0 ? '' : kcal > kcalGoal * 1.02 ? 'over' : 'within';
+            const status = kcal == null || kcal <= 0 ? '' : kcal > kcalGoalOn(iso) * 1.02 ? 'over' : 'within';
             const cls = [
               'calendar-day',
               inMonth ? '' : 'outside',

@@ -41,6 +41,7 @@
   color: var(--muted);
   background: var(--surface);
   padding-left: 4px;
+  white-space: nowrap;
 }
 
 .week-col {

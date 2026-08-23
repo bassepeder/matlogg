@@ -16,7 +16,15 @@ import { MealPicker, TopBar } from '../components/Layout';
 import { lastBackupAt, subscribeBackup, turnOffBackup } from '../lib/autobackup';
 import { downloadBlob, exportBackup, importBackup, parseBackup } from '../lib/backup';
 import { fmtMetric } from '../lib/body';
-import { countMealEntries, deleteAllData, removeMeal, restoreMeal, saveMeals, saveSettings } from '../lib/db';
+import {
+  countMealEntries,
+  deleteAllData,
+  removeMeal,
+  restoreMeal,
+  saveGoals,
+  saveMeals,
+  saveSettings,
+} from '../lib/db';
 import { db } from '../lib/db';
 import { enterDemo, exitDemo, isDemo } from '../lib/demo';
 import { agoLabel, stopSharing } from '../lib/friends';
@@ -95,7 +103,7 @@ function GoalsCard({ goals }: { goals: Goals }) {
     const changed = (Object.keys(next) as (keyof Goals)[]).some(
       (k) => next[k] !== (k === 'carbsAuto' ? !!goals.carbsAuto : goals[k]),
     );
-    if (changed) await saveSettings({ goals: next });
+    if (changed) await saveGoals(next);
     setForm(null);
     if (changed) setSaved(true);
   }
@@ -107,7 +115,7 @@ function GoalsCard({ goals }: { goals: Goals }) {
   toGoalsRef.current = toGoals;
   useEffect(
     () => () => {
-      if (pending.current) void saveSettings({ goals: toGoalsRef.current(pending.current) });
+      if (pending.current) void saveGoals(toGoalsRef.current(pending.current));
     },
     [],
   );
@@ -166,6 +174,7 @@ function GoalsCard({ goals }: { goals: Goals }) {
               })
           : t('settings.macroSum', { kcal: fmt(macroKcal) })}
       </p>
+      <p className="hint">{t('settings.goalsFrom')}</p>
       <p className="saved-note" role="status">
         {saved && (
           <>
@@ -205,7 +214,7 @@ function ExtraGoalsCard({ goals }: { goals: Goals }) {
     else if (n != null && n > 0) next[key] = n;
     setDrafts({ ...drafts, [key]: undefined });
     if (next[key] === goals[key]) return;
-    await saveSettings({ goals: next });
+    await saveGoals(next);
     setSaved(true);
   }
 

@@ -3,19 +3,20 @@ import { useState, type ReactNode } from 'react';
 
 import { PersonHead } from '../components/FriendDay';
 import { Icon } from '../components/Icon';
-import { BottomNav, MealPicker } from '../components/Layout';
+import { BottomNav, Segmented } from '../components/Layout';
 import { PeopleRow, usePeople, type PersonChip } from '../components/People';
 import { Bar } from '../components/Summary';
 import { fmtDelta, fmtMetric, trendAt, weightTrend } from '../lib/body';
-import { addDays, dayLabel, fromISODate, weekdayNames } from '../lib/dates';
+import { addDays, capitalize, dayLabel, fromISODate, weekdayNames } from '../lib/dates';
 import { db, DEFAULT_SETTINGS } from '../lib/db';
 import { toEntries } from '../lib/friends';
 import { useSettingsState, useToday } from '../lib/hooks';
 import { locale, t } from '../lib/i18n';
-import { entryNutrients, fmt, fmtKcal, resolveGoals, sum } from '../lib/nutrition';
+import { entryNutrients, fmt, fmtKcal, goalsOn, sum } from '../lib/nutrition';
 import { push, replace } from '../lib/router';
-import type { Entry } from '../lib/types';
-import { isoWeek, periodStats, weekDays, weekStart, weekStats, type DayStats } from '../lib/week';
+import { store, stored } from '../lib/storage';
+import type { Entry, Goals } from '../lib/types';
+import { averageGoals, isoWeek, periodStats, weekDays, weekStart, weekStats, type DayStats } from '../lib/week';
 
 const isOver = (kcal: number, goal: number) => goal > 0 && kcal > goal * 1.02;
 
@@ -28,26 +29,15 @@ const MODES: Mode[] = ['week', 'month', 'quarter'];
 const WEEKS: Record<Mode, number> = { week: 1, month: 4, quarter: 13 };
 const MODE_KEY = 'matlogg.weekMode';
 
-function readMode(): Mode {
-  try {
-    const v = localStorage.getItem(MODE_KEY) as Mode | null;
-    return v && MODES.includes(v) ? v : 'week';
-  } catch {
-    return 'week';
-  }
-}
-
 export function WeekView({ date }: { date: string }) {
   const today = useToday();
-  const [mode, setModeState] = useState<Mode>(readMode);
+  const [mode, setModeState] = useState<Mode>(() => stored(MODE_KEY, MODES, 'week'));
   const setMode = (m: Mode) => {
     setModeState(m);
-    try {
-      localStorage.setItem(MODE_KEY, m);
-    } catch {}
+    store(MODE_KEY, m);
   };
   const settings = useSettingsState();
-  const ownGoals = resolveGoals((settings ?? DEFAULT_SETTINGS).goals);
+  const ownGoalsOn = (iso: string) => goalsOn(settings ?? DEFAULT_SETTINGS, iso);
   const start = weekStart(date);
   const days = weekDays(start);
   const own = useLiveQuery(() => db.entries.where('date').between(days[0], days[6], true, true).toArray(), [start]);
@@ -57,7 +47,7 @@ export function WeekView({ date }: { date: string }) {
   const theirs = friend ? slots.filter((s) => s.feed === friend.feed && s.day) : [];
   const entries = friend ? theirs.filter((s) => days.includes(s.date)).flatMap((s) => toEntries(s.day, s.date)) : own;
   const theirGoals = theirs.map((s) => s.day!.goals).pop();
-  const goals = friend && theirGoals ? { ...ownGoals, ...theirGoals } : ownGoals;
+  const goalsFor = friend && theirGoals ? () => ({ ...ownGoalsOn(today), ...theirGoals }) : ownGoalsOn;
   const stats = weekStats(entries ?? [], start, today);
   const average = (list: { date: string; kcal: number }[], goal: number) => {
     const done = list.filter((d) => d.date < today && d.kcal > 0);
@@ -66,14 +56,18 @@ export function WeekView({ date }: { date: string }) {
   const kcalByDay = (list: Entry[]) =>
     days.map((day) => ({ date: day, kcal: sum(list.filter((e) => e.date === day).map(entryNutrients)).kcal }));
   const chips: PersonChip[] = [
-    { feed: null, name: '', progress: average(kcalByDay(own ?? []), ownGoals.kcal) },
+    {
+      feed: null,
+      name: '',
+      progress: average(kcalByDay(own ?? []), averageGoals(weekStats(own ?? [], start, today).days, ownGoalsOn).kcal),
+    },
     ...friends.map((f) => {
-      const mine = slots.filter((s) => s.feed === f.feed && s.day);
-      const list = mine.filter((s) => days.includes(s.date)).flatMap((s) => toEntries(s.day, s.date));
+      const friendSlots = slots.filter((s) => s.feed === f.feed && s.day);
+      const list = friendSlots.filter((s) => days.includes(s.date)).flatMap((s) => toEntries(s.day, s.date));
       return {
         feed: f.feed,
         name: f.name,
-        progress: average(kcalByDay(list), mine.map((s) => s.day!.goals.kcal).pop() ?? 0),
+        progress: average(kcalByDay(list), friendSlots.map((s) => s.day!.goals.kcal).pop() ?? 0),
       };
     }),
   ];
@@ -122,7 +116,7 @@ export function WeekView({ date }: { date: string }) {
             {friends.length > 0 && <PeopleRow people={chips} active={friend?.feed ?? null} />}
             <AverageCard
               stats={stats}
-              goals={goals}
+              goals={averageGoals(stats.days, goalsFor)}
               empty={stats.days.some((d) => d.open) ? t('week.noAverage') : t('week.emptyWeek')}
               header={
                 friend ? (
@@ -130,8 +124,8 @@ export function WeekView({ date }: { date: string }) {
                 ) : undefined
               }
             />
-            <WeekChart days={stats.days} goal={goals.kcal} />
-            <DayList days={stats.days} goal={goals.kcal} />
+            <WeekChart days={stats.days} goalOn={(iso) => goalsFor(iso).kcal} />
+            <DayList days={stats.days} goalOn={(iso) => goalsFor(iso).kcal} />
           </>
         ) : (
           <Period
@@ -139,7 +133,7 @@ export function WeekView({ date }: { date: string }) {
             lastStart={start}
             weeks={WEEKS[mode]}
             today={today}
-            goals={ownGoals}
+            goalsFor={ownGoalsOn}
             onPickWeek={(weekOf) => {
               setMode('week');
               replace(weekOf === weekStart(today) ? '/week' : `/week/${weekOf}`);
@@ -157,13 +151,13 @@ function Period({
   lastStart,
   weeks,
   today,
-  goals,
+  goalsFor,
   onPickWeek,
 }: {
   lastStart: string;
   weeks: number;
   today: string;
-  goals: ReturnType<typeof resolveGoals>;
+  goalsFor: (iso: string) => Goals;
   onPickWeek: (start: string) => void;
 }) {
   const first = addDays(lastStart, -7 * (weeks - 1));
@@ -175,19 +169,19 @@ function Period({
   const body = useLiveQuery(() => db.body.toArray(), []);
   if (!entries || !body) return null;
 
-  const stats = periodStats(entries, lastStart, weeks, today, goals.kcal);
+  const stats = periodStats(entries, lastStart, weeks, today, goalsFor);
   const series = weightTrend(body);
   const end = last < today ? last : today;
   const from = series.length && series[0].date > first ? series[0].date : first;
   const w0 = trendAt(series, from);
   const w1 = trendAt(series, end);
-  const max = Math.max(goals.kcal * 1.25, ...stats.weeks.map((w) => w.average?.kcal ?? 0), 1);
+  const max = Math.max(...stats.weeks.flatMap((w) => [w.goalKcal * 1.25, w.average?.kcal ?? 0]), 1);
 
   return (
     <>
       <AverageCard
         stats={{ days: [], average: stats.average, counted: stats.counted }}
-        goals={goals}
+        goals={stats.goals}
         empty={t('week.emptyPeriod')}
       />
       {stats.counted > 0 && (
@@ -221,16 +215,10 @@ function Period({
       <section className="card week-chart">
         <h3 className="section-title inline">{t('week.perWeekTitle')}</h3>
         <div className={`week-plot${weeks > 6 ? ' dense' : ''}`} role="group">
-          <div
-            className="week-goal"
-            style={{ bottom: `calc(${LABEL_H}px + ${(goals.kcal / max) * PLOT_H}px)` }}
-            aria-hidden="true"
-          >
-            <span>{t('week.goalLine', { kcal: fmtKcal(goals.kcal) })}</span>
-          </div>
+          <GoalLines goals={stats.weeks.map((w) => w.goalKcal)} max={max} />
           {stats.weeks.map((w) => {
             const kcal = w.average?.kcal ?? 0;
-            const over = isOver(kcal, goals.kcal);
+            const over = isOver(kcal, w.goalKcal);
             const n = isoWeek(w.start);
             return (
               <button
@@ -272,7 +260,7 @@ function AverageCard({
   header,
 }: {
   stats: ReturnType<typeof weekStats>;
-  goals: ReturnType<typeof resolveGoals>;
+  goals: Goals;
   empty: string;
   header?: ReactNode;
 }) {
@@ -329,24 +317,46 @@ function AverageCard({
   );
 }
 
+// One dashed line for each run of columns with the same goal.
+function GoalLines({ goals, max }: { goals: number[]; max: number }) {
+  const runs: { from: number; to: number; goal: number }[] = [];
+  goals.forEach((goal, i) => {
+    const last = runs.at(-1);
+    if (last?.goal === goal) last.to = i + 1;
+    else runs.push({ from: i, to: i + 1, goal });
+  });
+  return (
+    <>
+      {runs.map((r, i) => (
+        <div
+          key={r.from}
+          className="week-goal"
+          style={{
+            left: `${(r.from / goals.length) * 100}%`,
+            right: `${(1 - r.to / goals.length) * 100}%`,
+            bottom: `calc(${LABEL_H}px + ${(r.goal / max) * PLOT_H}px)`,
+          }}
+          aria-hidden="true"
+        >
+          {i === runs.length - 1 && <span>{t('week.goalLine', { kcal: fmtKcal(r.goal) })}</span>}
+        </div>
+      ))}
+    </>
+  );
+}
+
 // The list below has the exact numbers.
-function WeekChart({ days, goal }: { days: DayStats[]; goal: number }) {
-  const max = Math.max(goal * 1.25, ...days.map((d) => d.totals.kcal), 1);
+function WeekChart({ days, goalOn }: { days: DayStats[]; goalOn: (iso: string) => number }) {
+  const max = Math.max(...days.flatMap((d) => [goalOn(d.iso) * 1.25, d.totals.kcal]), 1);
   const names = weekdayNames();
   return (
     <section className="card week-chart">
       <h3 className="section-title inline">{t('week.chartTitle')}</h3>
       <div className="week-plot" role="group">
-        <div
-          className="week-goal"
-          style={{ bottom: `calc(${LABEL_H}px + ${(goal / max) * PLOT_H}px)` }}
-          aria-hidden="true"
-        >
-          <span>{t('week.goalLine', { kcal: fmtKcal(goal) })}</span>
-        </div>
+        <GoalLines goals={days.map((d) => goalOn(d.iso))} max={max} />
         {days.map((d, i) => {
           const kcal = d.totals.kcal;
-          const over = isOver(kcal, goal);
+          const over = isOver(kcal, goalOn(d.iso));
           const label = `${dayLabel(d.iso)}: ${d.logged ? `${fmtKcal(kcal)} kcal${over ? `, ${t('cal.over').toLocaleLowerCase(locale())}` : ''}` : t('week.nothing')}`;
           return (
             <button
@@ -375,12 +385,12 @@ function WeekChart({ days, goal }: { days: DayStats[]; goal: number }) {
   );
 }
 
-function DayList({ days, goal }: { days: DayStats[]; goal: number }) {
+function DayList({ days, goalOn }: { days: DayStats[]; goalOn: (iso: string) => number }) {
   return (
     <ul className="list card">
       {days.map((d) => {
         const n = d.totals;
-        const over = d.logged && isOver(n.kcal, goal);
+        const over = d.logged && isOver(n.kcal, goalOn(d.iso));
         return (
           <li key={d.iso}>
             <button className="row" onClick={() => push(`/day/${d.iso}`)}>

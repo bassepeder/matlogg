@@ -10,6 +10,7 @@ import {
   recentFoods,
   removeMeal,
   restoreMeal,
+  saveGoals,
   saveMeals,
 } from './db';
 import type { Entry, Food } from './types';
@@ -147,5 +148,32 @@ describe('pruneUnusedFoods', () => {
       'recipe:1',
     ]);
     expect(await pruneUnusedFoods(now)).toBe(0);
+  });
+});
+
+describe('saveGoals', () => {
+  const goals = (kcal: number) => ({ kcal, protein: 130, carbs: 220, fat: 67 });
+  beforeEach(async () => {
+    await db.entries.clear();
+    await db.settings.clear();
+  });
+
+  it('keeps the old goals for earlier days', async () => {
+    await db.entries.add({ ...entry('a'), date: '2026-12-01' });
+    await saveGoals(goals(1800), '2026-12-05');
+    await saveGoals(goals(1700), '2026-12-05'); // changed again the same day
+    await saveGoals(goals(2400), '2026-12-09');
+    const s = await getSettings();
+    expect(s.goals.kcal).toBe(2400);
+    expect(s.pastGoals?.map((p) => [p.until, p.goals.kcal])).toEqual([
+      ['2026-12-04', 2000],
+      ['2026-12-08', 1700],
+    ]);
+  });
+
+  it('keeps nothing when no earlier day has entries', async () => {
+    await db.entries.add({ ...entry('a'), date: '2026-12-05' });
+    await saveGoals(goals(1800), '2026-12-05');
+    expect((await getSettings()).pastGoals).toBeUndefined();
   });
 });

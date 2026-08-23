@@ -19,7 +19,7 @@ import { mealsOf, useSettingsState, useToday } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
 import { MFP_FOOD_ID } from '../lib/mfp';
-import { entryNutrients, fmt, fmtKcal, resolveGoals, sum } from '../lib/nutrition';
+import { entryNutrients, fmt, fmtKcal, goalsOn, sum } from '../lib/nutrition';
 import { push, replace } from '../lib/router';
 import { mealLabel, type Entry, type MealId } from '../lib/types';
 import { mealSignature, usualMeal, usualNames } from '../lib/usual';
@@ -44,7 +44,7 @@ export function DiaryView({ date }: { date: string }) {
   const settings = useSettingsState();
   const entries = useLiveQuery(() => db.entries.where('date').equals(date).sortBy('createdAt'), [date]);
   const loaded = settings !== undefined && entries !== undefined;
-  const goals = resolveGoals((settings ?? DEFAULT_SETTINGS).goals);
+  const goals = goalsOn(settings ?? DEFAULT_SETTINGS, date);
   const meals = mealsOf(settings ?? DEFAULT_SETTINGS);
   // Entries under a meal that has since been removed still get a section.
   const orphanMeals = [...new Set((entries ?? []).map((e) => e.meal))].filter((id) => !meals.some((m) => m.id === id));
@@ -203,7 +203,7 @@ export function DiaryView({ date }: { date: string }) {
       {calendarOpen && (
         <Calendar
           date={date}
-          kcalGoal={goals.kcal}
+          kcalGoalOn={(iso) => goalsOn(settings ?? DEFAULT_SETTINGS, iso).kcal}
           onClose={() => setCalendarOpen(false)}
           onPick={(iso) => {
             setCalendarOpen(false);

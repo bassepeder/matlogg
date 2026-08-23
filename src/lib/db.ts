@@ -1,9 +1,10 @@
 import { Dexie, type EntityTable } from 'dexie';
 
 import type { BodyEntry } from './body';
+import { addDays, todayISO } from './dates';
 import { DEMO_DB, isDemo } from './demo';
 import type { FriendSlot } from './friends';
-import { DEFAULT_MEALS, type Entry, type Food, type Meal, type MealId, type Settings } from './types';
+import { mealsOf, type Entry, type Food, type Goals, type Meal, type MealId, type Settings } from './types';
 
 // The demo has its own database.
 export const db = new Dexie(isDemo() ? DEMO_DB : 'matlogg') as Dexie & {
@@ -41,6 +42,15 @@ export async function getSettings(): Promise<Settings> {
 export async function saveSettings(patch: Partial<Omit<Settings, 'id'>>): Promise<void> {
   const current = await getSettings();
   await db.settings.put({ ...current, ...patch, id: 'app' });
+}
+
+// Earlier days with something logged keep the goals they had.
+export async function saveGoals(goals: Goals, today = todayISO()): Promise<void> {
+  const s = await getSettings();
+  const past = s.pastGoals ?? [];
+  const yesterday = addDays(today, -1);
+  const keep = past.at(-1)?.until !== yesterday && (await db.entries.where('date').below(today).count()) > 0;
+  await saveSettings({ goals, pastGoals: keep ? [...past, { until: yesterday, goals: s.goals }] : s.pastGoals });
 }
 
 // A product is saved as soon as it's opened from search (the log screen needs it), but it

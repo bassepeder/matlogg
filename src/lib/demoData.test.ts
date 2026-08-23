@@ -34,7 +34,7 @@ describe('demo data', () => {
     expect(avg).toBeLessThan(2500);
     expect(Math.min(...full)).toBeGreaterThan(1100);
     expect(Math.max(...full)).toBeLessThan(3600);
-    const p = periodStats(demo.entries, weekStart(today), 13, today, demo.settings.goals.kcal);
+    const p = periodStats(demo.entries, weekStart(today), 13, today, () => demo.settings.goals);
     expect(p.within).toBeGreaterThan(10);
     expect(p.within).toBeLessThan(p.counted - 5);
     expect(p.weeks.every((w) => w.average)).toBe(true);

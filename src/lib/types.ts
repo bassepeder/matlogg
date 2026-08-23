@@ -158,6 +158,8 @@ export interface Friend {
 export interface Settings {
   id: 'app';
   goals: Goals;
+  // Oldest first, each applied up to and including `until`.
+  pastGoals?: { until: string; goals: Goals }[];
   body?: BodySettings;
   share?: ShareIdentity;
   friends?: Friend[];

@@ -1,6 +1,6 @@
 import { addDays, fromISODate, toISODate } from './dates';
-import { entryNutrients, sum } from './nutrition';
-import type { Entry, Nutrients } from './types';
+import { entryNutrients, meanGoals, sum } from './nutrition';
+import type { Entry, Goals, Nutrients } from './types';
 
 export function weekStart(iso: string): string {
   const d = fromISODate(iso);
@@ -50,19 +50,21 @@ export function weekStats(entries: Entry[], start: string, today: string): WeekS
     const list = entries.filter((e) => e.date === iso);
     return { iso, totals: sum(list.map(entryNutrients)), logged: list.length > 0, open: iso >= today };
   });
-  const counted = days.filter((d) => d.logged && !d.open);
-  const total = sum(counted.map((d) => d.totals));
-  const n = counted.length;
-  const average = n
-    ? { kcal: total.kcal / n, protein: total.protein / n, carbs: total.carbs / n, fat: total.fat / n }
-    : null;
-  return { days, average, counted: n };
+  const counted = days.filter(counts);
+  return { days, average: average(counted), counted: counted.length };
+}
+
+// The mean over the days that count, or over all of them when none do.
+export function averageGoals(days: DayStats[], goalsOn: (iso: string) => Goals): Goals {
+  const counted = days.filter(counts);
+  return meanGoals((counted.length ? counted : days).map((d) => goalsOn(d.iso)));
 }
 
 export interface PeriodWeek {
   start: string;
   average: Nutrients | null;
   counted: number;
+  goalKcal: number;
 }
 
 export interface PeriodStats {
@@ -70,6 +72,7 @@ export interface PeriodStats {
   average: Nutrients | null;
   counted: number;
   within: number;
+  goals: Goals;
 }
 
 export function periodStats(
@@ -77,20 +80,28 @@ export function periodStats(
   lastStart: string,
   weeks: number,
   today: string,
-  goalKcal: number,
+  goalsOn: (iso: string) => Goals,
 ): PeriodStats {
   const stats = Array.from({ length: weeks }, (_, i) =>
     weekStats(entries, addDays(lastStart, -7 * (weeks - 1 - i)), today),
   );
-  const counted = stats.flatMap((w) => w.days.filter((d) => d.logged && !d.open));
-  const total = sum(counted.map((d) => d.totals));
-  const n = counted.length;
+  const counted = stats.flatMap((w) => w.days.filter(counts));
   return {
-    weeks: stats.map((w) => ({ start: w.days[0].iso, average: w.average, counted: w.counted })),
-    average: n
-      ? { kcal: total.kcal / n, protein: total.protein / n, carbs: total.carbs / n, fat: total.fat / n }
-      : null,
-    counted: n,
-    within: counted.filter((d) => goalKcal > 0 && d.totals.kcal <= goalKcal * 1.02).length,
+    weeks: stats.map((w) => ({
+      start: w.days[0].iso,
+      average: w.average,
+      counted: w.counted,
+      goalKcal: averageGoals(w.days, goalsOn).kcal,
+    })),
+    average: average(counted),
+    counted: counted.length,
+    within: counted.filter((d) => {
+      const goal = goalsOn(d.iso).kcal;
+      return goal > 0 && d.totals.kcal <= goal * 1.02;
+    }).length,
+    goals: averageGoals(
+      stats.flatMap((w) => w.days),
+      goalsOn,
+    ),
   };
 }

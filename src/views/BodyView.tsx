@@ -30,34 +30,17 @@ import {
   type BodyMetric,
   type TrendPoint,
 } from '../lib/body';
-import { addDays, dayLabel, fromISODate } from '../lib/dates';
-import { db, DEFAULT_SETTINGS, saveSettings } from '../lib/db';
+import { addDays, capitalize, dayLabel, fromISODate } from '../lib/dates';
+import { db, DEFAULT_SETTINGS, saveGoals, saveSettings } from '../lib/db';
 import { focusOnMount } from '../lib/focus';
-import { useSettingsState, useToday } from '../lib/hooks';
+import { useEscape, useSettingsState, useToday } from '../lib/hooks';
 import { locale, t } from '../lib/i18n';
 import { entryNutrients, fmt, fmtKcal, parseNum, resolveGoals, toInput } from '../lib/nutrition';
 import { back, push, useRoute } from '../lib/router';
+import { store, stored } from '../lib/storage';
 import type { BodySettings } from '../lib/types';
 
 const HISTORY_SHOWN = 10;
-
-function stored<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
-  try {
-    const v = localStorage.getItem(key);
-    if (v && (allowed as readonly string[]).includes(v)) return v as T;
-  } catch {}
-  return fallback;
-}
-
-function store(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {}
-}
-
-function capitalize(s: string): string {
-  return s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1);
-}
 
 function longDate(iso: string, today: string): string {
   const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
@@ -188,7 +171,7 @@ export function BodyView() {
               today={today}
               goalKcal={goals.kcal}
               goalWeight={body.goalWeight}
-              onSetGoal={(kcal) => saveSettings({ goals: { ...(settings ?? DEFAULT_SETTINGS).goals, kcal } })}
+              onSetGoal={(kcal) => saveGoals({ ...(settings ?? DEFAULT_SETTINGS).goals, kcal })}
             />
             <MeasuresCard
               entries={list}

@@ -3,7 +3,7 @@ import { db, getSettings, saveSettings } from './db';
 import { isDemo } from './demo';
 import { t } from './i18n';
 import { apiUrl } from './lookup';
-import { OPTIONAL, resolveGoals } from './nutrition';
+import { goalsOn, OPTIONAL } from './nutrition';
 import { cleanImage, cleanNutrients, decodeFood, encodeFood, saveSharedFood } from './share';
 import type { Entry, Food, Friend, Goals, Meal, MealId, Nutrients, ShareIdentity } from './types';
 import { builtInMealLabel, DEFAULT_MEALS, isBuiltInMeal, mealLabel } from './types';
@@ -384,12 +384,15 @@ export function publishNow(): Promise<void> {
       const recipes = (await db.foods.filter((f) => f.source === 'recipe').toArray())
         .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
         .slice(0, 60);
-      const goals = resolveGoals(settings.goals);
 
       const published = readPublished(id.feed);
       const slots: [string, unknown, boolean][] = dates.map((date) => {
         const list = entries.filter((e) => e.date === date);
-        return [date, buildSharedDay(id.name, goals, meals, list), list.length > 0 || date === dates[0]];
+        return [
+          date,
+          buildSharedDay(id.name, goalsOn(settings, date), meals, list),
+          list.length > 0 || date === dates[0],
+        ];
       });
       slots.push([
         RECIPES_SLOT,

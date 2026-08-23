@@ -62,6 +62,7 @@ describe('week stats', () => {
 });
 
 describe('periodStats', () => {
+  const goal = (kcal: number) => () => ({ kcal, protein: 100, carbs: 200, fat: 60 });
   const day = (iso: string, kcal: number): Entry => ({
     date: iso,
     meal: 'lunch',
@@ -82,7 +83,7 @@ describe('periodStats', () => {
       day('2026-11-24', 1900),
       day('2026-11-29', 500),
     ];
-    const p = periodStats(entries, '2026-11-23', 3, '2026-11-29', 2000);
+    const p = periodStats(entries, '2026-11-23', 3, '2026-11-29', goal(2000));
     expect(p.weeks.map((w) => [w.start, w.average && Math.round(w.average.kcal), w.counted])).toEqual([
       ['2026-11-09', 2000, 2],
       ['2026-11-16', 2600, 1],
@@ -93,8 +94,17 @@ describe('periodStats', () => {
     expect(p.within).toBe(2); // 1800 and 1900; 2200 and 2600 are over
   });
 
+  it('judges each day by the goal it had', () => {
+    const entries = [day('2026-11-10', 2200), day('2026-11-17', 2200), day('2026-11-18', 2600)];
+    const goalsOn = (iso: string) => goal(iso < '2026-11-16' ? 2500 : 2000)();
+    const p = periodStats(entries, '2026-11-16', 2, '2026-11-29', goalsOn);
+    expect(p.within).toBe(1); // 2200 was within 2500, and is over 2000
+    expect(p.weeks.map((w) => w.goalKcal)).toEqual([2500, 2000]);
+    expect(p.goals.kcal).toBeCloseTo((2500 + 2000 + 2000) / 3);
+  });
+
   it('has no average when nothing is logged', () => {
-    const p = periodStats([], '2026-11-23', 4, '2026-11-29', 2000);
+    const p = periodStats([], '2026-11-23', 4, '2026-11-29', goal(2000));
     expect(p.average).toBeNull();
     expect(p.weeks).toHaveLength(4);
     expect(p.weeks.every((w) => w.average === null)).toBe(true);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { addDays, dayLabel, mealForTime, toISODate } from './dates';
-import { kcalFromMacros, parseNum, scale, sum, toInput } from './nutrition';
+import { goalsOn, kcalFromMacros, parseNum, scale, sum, toInput } from './nutrition';
 
 describe('scale', () => {
   it('scales per-100 g values to an amount', () => {
@@ -69,5 +69,28 @@ describe('amount fields', () => {
     expect(parseNum(toInput(0.47))).toBe(0.47);
     expect(toInput(66.6667)).toMatch(/^66[.,]67$/);
     expect(toInput(100)).toBe('100');
+  });
+});
+
+describe('goalsOn', () => {
+  const goals = (kcal: number) => ({ kcal, protein: 100, carbs: 0, fat: 50, carbsAuto: true });
+  const settings = {
+    goals: goals(2400),
+    pastGoals: [
+      { until: '2026-12-04', goals: goals(2000) },
+      { until: '2026-12-08', goals: goals(1700) },
+    ],
+  };
+
+  it('gives each day the goals it had', () => {
+    expect(goalsOn(settings, '2026-11-01').kcal).toBe(2000);
+    expect(goalsOn(settings, '2026-12-04').kcal).toBe(2000);
+    expect(goalsOn(settings, '2026-12-05').kcal).toBe(1700);
+    expect(goalsOn(settings, '2026-12-09').kcal).toBe(2400);
+    expect(goalsOn({ goals: goals(2400) }, '2026-11-01').kcal).toBe(2400);
+  });
+
+  it('works out carbs from the goals of that day', () => {
+    expect(goalsOn(settings, '2026-12-01').carbs).toBe(288); // (2000 − 400 − 450) / 4
   });
 });
