@@ -677,7 +677,7 @@ function AppearancePage({ settings }: { settings: Settings }) {
           role="switch"
           className="switch"
           checked={!!settings.diaryImages}
-          onChange={(e) => saveSettings({ diaryImages: e.currentTarget.checked || undefined })}
+          onChange={(e) => saveSettings({ diaryImages: e.currentTarget.checked })}
         />
       </div>
     </section>
