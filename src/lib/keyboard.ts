@@ -40,6 +40,8 @@ export function initKeyboardAvoidance() {
   const update = () => {
     const kb = keyboardHeight();
     root.style.setProperty('--kb', `${kb}px`);
+    // iOS pans the page under the keyboard instead of resizing it.
+    root.style.setProperty('--vv-top', `${Math.round(window.visualViewport?.offsetTop ?? 0)}px`);
     const open =
       kb > 80 ||
       (isField(document.activeElement) &&

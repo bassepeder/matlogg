@@ -20,6 +20,7 @@
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --kb: 0px;
+  --vv-top: 0px;
 }
 
 :root[data-theme='light'] {
@@ -51,6 +52,7 @@ body {
 
 body {
   overscroll-behavior-y: none;
+  touch-action: manipulation;
 }
 
 button {

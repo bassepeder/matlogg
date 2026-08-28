@@ -6,7 +6,7 @@
 
 .topbar {
   position: sticky;
-  top: 0;
+  top: var(--vv-top);
   z-index: 10;
   display: grid;
   grid-template-columns: 48px 1fr 48px;
