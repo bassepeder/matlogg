@@ -9,6 +9,7 @@ import { BottomNav } from '../components/Layout';
 import { PeopleRow, PeopleSwipe, usePeople, type PersonChip } from '../components/People';
 import { Summary } from '../components/Summary';
 import { SwipeRow } from '../components/SwipeRow';
+import { TrainingDay } from '../components/TrainingDay';
 import { backupNudge, nudgeDue } from '../lib/autobackup';
 import { addDays, dayLabel, mealForTime, todayISO } from '../lib/dates';
 import { copyEntries, DEFAULT_SETTINGS, db, notYetCopied } from '../lib/db';
@@ -45,6 +46,7 @@ export function DiaryView({ date }: { date: string }) {
   const entries = useLiveQuery(() => db.entries.where('date').equals(date).sortBy('createdAt'), [date]);
   const loaded = settings !== undefined && entries !== undefined;
   const goals = goalsOn(settings ?? DEFAULT_SETTINGS, date);
+  const trainingDay = <TrainingDay settings={settings ?? DEFAULT_SETTINGS} date={date} />;
   const meals = mealsOf(settings ?? DEFAULT_SETTINGS);
   // Entries under a meal that has since been removed still get a section.
   const orphanMeals = [...new Set((entries ?? []).map((e) => e.meal))].filter((id) => !meals.some((m) => m.id === id));
@@ -218,7 +220,7 @@ export function DiaryView({ date }: { date: string }) {
             <PeopleRow people={chips} active={friend?.feed ?? null} />
             <PeopleSwipe index={index} feeds={[null, ...friends.map((f) => f.feed)]}>
               {[
-                <Summary key="me" parts={parts} goals={goals} pinGoals={pinGoals} />,
+                <Summary key="me" parts={parts} goals={goals} pinGoals={pinGoals} footer={trainingDay} />,
                 ...friends.map((f) => {
                   if (f.gone) {
                     return (
@@ -255,7 +257,7 @@ export function DiaryView({ date }: { date: string }) {
             </PeopleSwipe>
           </>
         ) : (
-          <Summary parts={parts} goals={goals} pinGoals={pinGoals} />
+          <Summary parts={parts} goals={goals} pinGoals={pinGoals} footer={trainingDay} />
         )}
 
         {nudge && !showOffer && (

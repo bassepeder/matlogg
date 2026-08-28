@@ -338,7 +338,7 @@ function GoalLines({ goals, max }: { goals: number[]; max: number }) {
           }}
           aria-hidden="true"
         >
-          {i === runs.length - 1 && <span>{t('week.goalLine', { kcal: fmtKcal(r.goal) })}</span>}
+          {runs.length <= 2 && i === runs.length - 1 && <span>{t('week.goalLine', { kcal: fmtKcal(r.goal) })}</span>}
         </div>
       ))}
     </>

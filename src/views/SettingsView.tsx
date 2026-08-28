@@ -13,6 +13,7 @@ import { BackupSettings } from '../components/BackupSettings';
 import { FriendsSettings } from '../components/FriendsSettings';
 import { Icon, type IconName } from '../components/Icon';
 import { MealPicker, TopBar } from '../components/Layout';
+import { TrainingSettings } from '../components/TrainingSettings';
 import { lastBackupAt, subscribeBackup, turnOffBackup } from '../lib/autobackup';
 import { downloadBlob, exportBackup, importBackup, parseBackup } from '../lib/backup';
 import { fmtMetric } from '../lib/body';
@@ -556,6 +557,8 @@ function GoalsPage({ settings }: { settings: Settings }) {
           onChange={(e) => saveSettings({ pinGoals: e.currentTarget.checked || undefined })}
         />
       </section>
+      <h3 className="section-title">{t('training.days')}</h3>
+      <TrainingSettings goals={settings.goals} />
     </>
   );
 }

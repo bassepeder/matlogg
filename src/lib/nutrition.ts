@@ -1,7 +1,8 @@
 import { locale } from './i18n';
+import { withTraining } from './training';
 import type { Entry, Goals, Nutrients, Settings } from './types';
 
-export const OPTIONAL = ['sugar', 'fiber', 'satFat', 'salt'] as const;
+export const OPTIONAL_NUTRIENTS = ['sugar', 'fiber', 'satFat', 'salt'] as const;
 
 export const EMPTY: Nutrients = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
 
@@ -59,9 +60,9 @@ export function resolveGoals(g: Goals): Goals {
   return g.carbsAuto ? { ...g, carbs: carbsFromRest(g) } : g;
 }
 
-export function goalsOn(settings: Pick<Settings, 'goals' | 'pastGoals'>, date: string): Goals {
+export function goalsOn(settings: Pick<Settings, 'goals' | 'pastGoals' | 'flippedDays'>, date: string): Goals {
   const past = settings.pastGoals?.find((p) => date <= p.until);
-  return resolveGoals(past?.goals ?? settings.goals);
+  return withTraining(resolveGoals(past?.goals ?? settings.goals), settings.flippedDays, date);
 }
 
 export function meanGoals(list: Goals[]): Goals {

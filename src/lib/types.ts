@@ -132,6 +132,7 @@ export interface Goals {
   satFat?: number;
   fiber?: number;
   salt?: number;
+  training?: { days: number[]; diff: number };
 }
 
 export interface BodySettings {
@@ -160,6 +161,7 @@ export interface Settings {
   goals: Goals;
   // Oldest first, each applied up to and including `until`.
   pastGoals?: { until: string; goals: Goals }[];
+  flippedDays?: string[];
   body?: BodySettings;
   share?: ShareIdentity;
   friends?: Friend[];
