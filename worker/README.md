@@ -10,6 +10,8 @@ Cloudflare Worker does those.
 | `/kassal/*` | Searches Kassalapp and looks up barcodes there |
 | `/label`    | Reads a nutrition table off a photo            |
 | `/share/*`  | Stores shared days and backups                 |
+| `/mcp/*`    | Claude's connector                             |
+| `/inbox/*`  | Recipes and logged foods for Claude            |
 
 ## VetDuAt
 
@@ -35,6 +37,28 @@ what's stored is unreadable without the key in the share link or the recovery co
 feed belongs to whoever wrote to it first, and after that writing needs the same write
 key. Shared days older than three weeks are deleted. Once sharing is stopped, the feed's
 id can't be used again.
+
+## Claude
+
+`/mcp/{token}` is an MCP server with four tools: search Matvaretabellen, VetDuAt and
+Kassalapp, list the user's recipes, list the foods they've logged, and save a recipe or
+replace one.
+
+Claude can't reach the phone, so both directions go through D1. The app uploads its
+recipes to `/inbox/{token}/recipes` whenever one changes, and that copy is what Claude
+reads. If the user shares the foods they've logged, the app uploads those from the last
+90 days to `/inbox/{token}/foods` the same way, and removes the copy when sharing is
+turned off. A recipe Claude saves waits in a table until the app fetches it from
+`/inbox/{token}` the next time it's opened, then it's deleted. Recipes nobody fetches
+are deleted after 30 days.
+
+The token is made by the app and is the only credential. It's part of the address you
+paste into Claude as a custom connector, so anyone with the address can read and change
+the recipes. None of this is encrypted, unlike shared days. Disconnecting in the app
+deletes the token, the copy and anything still waiting.
+
+Matvaretabellen is bundled into the worker from `public/data`, so deploy again after
+updating it.
 
 ## Deploying your own
 
@@ -71,6 +95,6 @@ Wrangler prints the worker's address. Two things have to match it:
   from.
 - `API` in `src/lib/lookup.ts` must hold the worker's address and those same origins.
 
-Requests from any other origin are refused, apart from product images. A script can
-fake its origin, so each IP is also limited to 300 requests a minute, and to 20 for
-`/label` and Kassalapp searches. The numbers are in `wrangler.toml`.
+Requests from any other origin are refused, apart from product images and `/mcp`. A
+script can fake its origin, so each IP is also limited to 300 requests a minute, and to
+20 for `/label` and Kassalapp searches. The numbers are in `wrangler.toml`.

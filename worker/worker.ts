@@ -1,12 +1,6 @@
-// Matlogg's worker. Four routes:
-//
-//   /api/*      VetDuAt (Tradesolution EPD): search, barcode lookup, images
-//   /kassal/*   Kassalapp search and barcode lookup; needs the KASSAL_API_KEY secret
-//   /label      nutrition table from a photo, via Workers AI (the AI binding)
-//   /share/*    shared days and backups in D1 (the DB binding), encrypted by the app
-//
-// VetDuAt's API only answers requests whose Origin is https://vetduat.no, so a browser on any
-// other site is refused. /api/* forwards with that Origin.
+// VetDuAt's API only answers requests whose Origin is https://vetduat.no.
+
+import matvaretabellen from '../public/data/matvaretabellen.json';
 
 interface LabelModel {
   run(model: string, input: unknown): Promise<unknown>;
@@ -176,10 +170,6 @@ async function readLabel(request: Request, env: Env, cors: Cors): Promise<Respon
 }
 
 // A feed's content is encrypted with a key that never reaches the server.
-export const SHARE_SCHEMA = [
-  'CREATE TABLE IF NOT EXISTS share_feeds (feed TEXT PRIMARY KEY, write_hash TEXT NOT NULL, created INTEGER NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS share_days (feed TEXT NOT NULL, date TEXT NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (feed, date))',
-];
 const SHARE_KEEP_DAYS = 21;
 const SHARE_MAX_CHARS = 200_000;
 // A whole diary, gzipped and encrypted.
@@ -277,6 +267,447 @@ async function share(request: Request, url: URL, env: Env, cors: Cors): Promise<
   return json({ error: 'method' }, 405, cors);
 }
 
+// The token in the URL is the only credential.
+
+const NUTRIENTS = ['kcal', 'protein', 'carbs', 'fat', 'sugar', 'fiber', 'satFat', 'salt'] as const;
+type Per100 = Partial<Record<(typeof NUTRIENTS)[number], number>>;
+
+interface FoundFood {
+  id: string;
+  name: string;
+  brand?: string;
+  image?: string;
+  per100: Per100;
+  portions?: { label: string; grams: number }[];
+}
+
+interface MvtRow {
+  id: string;
+  n: string;
+  en?: string;
+  k: number;
+  p: number;
+  c: number;
+  f: number;
+  fi?: number;
+  su?: number;
+  sf?: number;
+  sa?: number;
+  po?: [string, number][];
+  kw?: string;
+}
+
+const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const words = (s: string) =>
+  plain(s)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+let mvtIndex: { row: MvtRow; name: string; first: string; words: string[] }[] | undefined;
+
+// Every query word must start a word in the name, the English name or the keywords.
+export function searchMatvaretabellen(query: string, limit = 10): FoundFood[] {
+  mvtIndex ??= (matvaretabellen as unknown as { foods: MvtRow[] }).foods.map((row) => ({
+    row,
+    name: plain(row.n),
+    first: words(row.n)[0],
+    words: words(`${row.n} ${row.en ?? ''} ${row.kw ?? ''}`),
+  }));
+  const tokens = words(query);
+  if (!tokens.length) return [];
+  // "Potet, kokt" before "Potetchips".
+  const exact = (item: { first: string }) => Number(item.first === tokens[0]);
+  return mvtIndex
+    .filter((item) => tokens.every((t) => item.words.some((w) => w.startsWith(t))))
+    .sort((a, b) => exact(b) - exact(a) || a.name.length - b.name.length)
+    .slice(0, limit)
+    .map(({ row: r }) => ({
+      id: `mvt:${r.id}`,
+      name: r.n,
+      per100: { kcal: r.k, protein: r.p, carbs: r.c, fat: r.f, sugar: r.su, fiber: r.fi, satFat: r.sf, salt: r.sa },
+      portions: r.po?.map(([label, grams]) => ({ label, grams })),
+    }));
+}
+
+const KASSAL_NUTRIENTS: Record<string, keyof Per100> = {
+  energi_kcal: 'kcal',
+  protein: 'protein',
+  karbohydrater: 'carbs',
+  fett_totalt: 'fat',
+  sukkerarter: 'sugar',
+  kostfiber: 'fiber',
+  mettet_fett: 'satFat',
+  salt: 'salt',
+};
+
+async function searchKassal(query: string, env: Env, ctx: ExecutionContext | undefined): Promise<FoundFood[]> {
+  const res = await kassal(new URL(`https://kassal/kassal/search?${new URLSearchParams({ q: query })}`), env, ctx, {});
+  if (!res.ok) return [];
+  const body = (await res.json()) as {
+    data?: {
+      ean?: string;
+      name?: string;
+      brand?: string;
+      image?: string;
+      nutrition?: { code: string; amount: number }[];
+    }[];
+  };
+  const found: FoundFood[] = [];
+  for (const p of body.data ?? []) {
+    const per100: Per100 = {};
+    for (const n of p.nutrition ?? []) if (KASSAL_NUTRIENTS[n.code]) per100[KASSAL_NUTRIENTS[n.code]] = n.amount;
+    if (p.ean && p.name && per100.kcal != null) {
+      found.push({
+        id: `ean:${p.ean}`,
+        name: p.name,
+        brand: p.brand || undefined,
+        image: p.image || undefined,
+        per100,
+      });
+    }
+  }
+  return found;
+}
+
+const VETDUAT_NUTRIENTS: [RegExp, keyof Per100][] = [
+  [/^energi kcal/i, 'kcal'],
+  [/^protein/i, 'protein'],
+  [/^karbohydrater/i, 'carbs'],
+  [/^fett \(totalt\)/i, 'fat'],
+  [/^sukkerarter/i, 'sugar'],
+  [/^kostfiber/i, 'fiber'],
+  [/^mettede fettsyrer/i, 'satFat'],
+  [/^salt/i, 'salt'],
+];
+
+interface VetduatProduct {
+  fellesProduktnavn?: string;
+  pakninger?: {
+    gtin?: number | string;
+    gln?: number | string;
+    harBilde?: boolean;
+    markedsnavn?: string;
+    varemerke?: string;
+    deklarasjonListe?: string[];
+    isBasispakning?: boolean;
+  }[];
+}
+
+async function vetduatJson<T>(path: string, body?: unknown): Promise<T> {
+  const url = new URL(`https://vetduat${path}`);
+  const init = body
+    ? { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }
+    : undefined;
+  return (await vetduat(new Request(url, init), url, {})).json();
+}
+
+// The search only gives ids.
+async function searchVetduat(query: string, origin: string, limit = 5): Promise<FoundFood[]> {
+  try {
+    const hits = await vetduatJson<{ products?: { variantIdentityGuid?: string }[] }>('/api/products/search', {
+      search: query,
+      top: limit,
+      skip: 0,
+      count: true,
+    });
+    const found = await Promise.all(
+      (hits.products ?? []).map(async (hit): Promise<FoundFood | null> => {
+        if (!hit.variantIdentityGuid) return null;
+        const product = await vetduatJson<VetduatProduct>(`/api/products/${hit.variantIdentityGuid}`);
+        const pkg = product.pakninger?.find((p) => p.isBasispakning) ?? product.pakninger?.[0];
+        const per100: Per100 = {};
+        // lines look like "Energi kcal pr 100=233.0000"
+        for (const line of pkg?.deklarasjonListe ?? []) {
+          const [label, value] = line.split('=');
+          const key = VETDUAT_NUTRIENTS.find(([re]) => re.test(label.trim()))?.[1];
+          if (key && amount(Number(value))) per100[key] = Number(value);
+        }
+        const name = (pkg?.markedsnavn || product.fellesProduktnavn || '').trim();
+        if (pkg?.gtin == null || !name || per100.kcal == null) return null;
+        const brand = pkg.varemerke?.trim() || undefined;
+        const image =
+          pkg.harBilde && pkg.gln != null ? `${origin}/api/images/medium/${pkg.gtin}/${pkg.gln}` : undefined;
+        return { id: `ean:${pkg.gtin}`, name, brand, image, per100 };
+      }),
+    );
+    return found.filter((f) => f !== null);
+  } catch {
+    return [];
+  }
+}
+
+// a string is an error for Claude to read
+function readRecipe(args: unknown): { recipe: object; summary: object } | string {
+  if (!isRecord(args)) return 'Arguments are missing.';
+  const name = typeof args.name === 'string' ? args.name.trim().slice(0, 200) : '';
+  if (!name) return 'name is required.';
+  const servings = args.servings ?? 1;
+  if (!amount(servings) || servings < 1) return 'servings must be 1 or more.';
+  const list = args.ingredients;
+  if (!Array.isArray(list) || !list.length || list.length > 100) return 'ingredients must hold 1 to 100 items.';
+
+  const ingredients = [];
+  const total = { grams: 0, kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  for (const [i, ing] of list.entries()) {
+    const at = `ingredients[${i}]`;
+    if (!isRecord(ing)) return `${at} must be an object.`;
+    if (typeof ing.name !== 'string' || !ing.name.trim()) return `${at}.name is required.`;
+    if (!amount(ing.grams) || ing.grams <= 0) return `${at}.grams must be above 0.`;
+    const from = isRecord(ing.per100) ? ing.per100 : {};
+    const per100: Per100 = {};
+    for (const k of NUTRIENTS) if (amount(from[k])) per100[k] = from[k];
+    if (per100.kcal == null || per100.protein == null || per100.carbs == null || per100.fat == null) {
+      return `${at}.per100 needs kcal, protein, carbs and fat.`;
+    }
+    ingredients.push({
+      foodId: typeof ing.id === 'string' ? ing.id.slice(0, 60) : '',
+      name: ing.name.trim().slice(0, 200),
+      brand: typeof ing.brand === 'string' ? ing.brand.slice(0, 100) || undefined : undefined,
+      image: typeof ing.image === 'string' ? ing.image : undefined,
+      grams: ing.grams,
+      per100,
+    });
+    total.grams += ing.grams;
+    for (const k of ['kcal', 'protein', 'carbs', 'fat'] as const) total[k] += (per100[k]! * ing.grams) / 100;
+  }
+  const count = Math.round(servings);
+  const round = (n: number) => Math.round(n * 10) / 10;
+  const per = (n: number) => ({
+    grams: round(total.grams / n),
+    kcal: round(total.kcal / n),
+    protein: round(total.protein / n),
+    carbs: round(total.carbs / n),
+    fat: round(total.fat / n),
+  });
+  return {
+    recipe: { name, servings: count, ingredients },
+    summary: { saved: name, servings: count, wholeRecipe: per(1), ...(count > 1 ? { perServing: per(count) } : {}) },
+  };
+}
+
+const per100Schema = {
+  type: 'object',
+  description: 'Nutrition per 100 g. Copy it from the search result.',
+  properties: Object.fromEntries(NUTRIENTS.map((k) => [k, { type: 'number' }])),
+  required: ['kcal', 'protein', 'carbs', 'fat'],
+};
+
+const TOOLS = [
+  {
+    name: 'search_food',
+    description:
+      'Searches for foods and returns nutrition per 100 g. Covers the Norwegian food composition table (generic foods such as "kyllingfilet" or "potet", with ids starting "mvt:") and products sold in Norwegian grocery stores (ids starting "ean:"). Norwegian search words work best. Portions give the weight in grams of a unit such as "stk" or "skive".',
+    inputSchema: {
+      type: 'object',
+      properties: { query: { type: 'string', description: 'One food or product, for example "gresk yoghurt".' } },
+      required: ['query'],
+    },
+  },
+  {
+    name: 'list_recipes',
+    description:
+      "Returns the recipes in the user's Matlogg app with their ingredients and weights, as of the last time the app was open. Call it again after the user says they changed something in the app.",
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'list_logged_foods',
+    description:
+      'Returns the foods and products the user has logged in their Matlogg diary in the last 90 days, most recent first, with nutrition per 100 g. Not when or how much. Use it when the user refers to something they have eaten or logged before, and prefer these over search results for the same food. An entry can go straight into save_recipe as an ingredient. Fails unless the user has chosen to share them.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'save_recipe',
+    description:
+      "Saves a meal or recipe to the user's Matlogg app as a list of ingredients with weights. It shows up under Recipes the next time the app is opened. Pass the id of an existing recipe to replace it; the whole recipe is replaced, so send every ingredient. Search for each ingredient first and copy its id, name, brand, image and per100 from the result. When several results could be what the user means and the choice changes the numbers, list them and let the user pick before saving. Weights are for the food as described by its name, so raw weight for a raw food. Returns the recipe's id and the totals to check with the user. Recipes cannot be removed from here.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'Only to replace a recipe: its id from list_recipes or an earlier save.' },
+        name: { type: 'string' },
+        servings: { type: 'integer', minimum: 1, description: 'How many portions the recipe makes. 1 if left out.' },
+        ingredients: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string', description: 'The id from search_food. Leave out for a food that was not found.' },
+              name: { type: 'string' },
+              brand: { type: 'string' },
+              image: { type: 'string' },
+              grams: { type: 'number' },
+              per100: per100Schema,
+            },
+            required: ['name', 'grams', 'per100'],
+          },
+        },
+      },
+      required: ['name', 'ingredients'],
+    },
+  },
+];
+
+async function callTool(
+  name: unknown,
+  args: unknown,
+  tokenHash: string,
+  origin: string,
+  db: D1Database,
+  env: Env,
+  ctx: ExecutionContext | undefined,
+): Promise<{ result: unknown; failed?: boolean }> {
+  if (name === 'search_food') {
+    const query = isRecord(args) && typeof args.query === 'string' ? args.query.trim().slice(0, 100) : '';
+    if (!query) return { result: 'query is required.', failed: true };
+    const [vetduatHits, kassalHits] = await Promise.all([searchVetduat(query, origin), searchKassal(query, env, ctx)]);
+    // vetduat zero-pads some barcodes
+    const ean = (f: FoundFood) => f.id.replace(/^ean:0*/, '');
+    const seen = new Set(vetduatHits.map(ean));
+    return {
+      result: [...searchMatvaretabellen(query), ...vetduatHits, ...kassalHits.filter((f) => !seen.has(ean(f)))],
+    };
+  }
+  if (name === 'list_recipes') {
+    const row = await db
+      .prepare('SELECT recipes FROM connectors WHERE token_hash = ?')
+      .bind(tokenHash)
+      .first<{ recipes: string | null }>();
+    return row?.recipes
+      ? { result: row.recipes }
+      : { result: 'Matlogg has not sent its recipes yet. Ask the user to open the app.', failed: true };
+  }
+  if (name === 'list_logged_foods') {
+    const row = await db
+      .prepare('SELECT foods FROM connectors WHERE token_hash = ?')
+      .bind(tokenHash)
+      .first<{ foods: string | null }>();
+    return row?.foods
+      ? { result: row.foods }
+      : {
+          result:
+            'The user has not shared the foods they have logged. They can turn it on in Matlogg under Settings, Integrations, and then open the app once.',
+          failed: true,
+        };
+  }
+  if (name === 'save_recipe') {
+    const read = readRecipe(args);
+    if (typeof read === 'string') return { result: read, failed: true };
+    const given = isRecord(args) ? args.id : undefined;
+    if (given != null && !(typeof given === 'string' && /^recipe:[\w-]{1,80}$/.test(given))) {
+      return { result: 'id must be a recipe id from list_recipes or an earlier save.', failed: true };
+    }
+    const id = given ?? `recipe:${crypto.randomUUID()}`;
+    const now = Date.now();
+    await db.batch([
+      db
+        .prepare('INSERT INTO inbox (id, token_hash, data, created) VALUES (?, ?, ?, ?)')
+        .bind(crypto.randomUUID(), tokenHash, JSON.stringify({ id, ...read.recipe }), now),
+      db.prepare('DELETE FROM inbox WHERE created < ?').bind(now - INBOX_KEEP_DAYS * 86_400_000),
+    ]);
+    return { result: { id, ...read.summary } };
+  }
+  return { result: 'Unknown tool.', failed: true };
+}
+
+const TOKEN = '[\\w-]{43}';
+// recipes nobody collects get dropped
+const INBOX_KEEP_DAYS = 30;
+const RECIPES_MAX_CHARS = 1_000_000;
+
+async function mcp(request: Request, url: URL, env: Env, ctx: ExecutionContext | undefined): Promise<Response> {
+  const db = env.DB;
+  if (!db) return json({ error: 'not_configured' }, 501, {});
+  const token = url.pathname.match(new RegExp(`^/mcp/(${TOKEN})$`))?.[1];
+  const tokenHash = token ? await sha256(token) : '';
+  const known =
+    token && (await db.prepare('SELECT token_hash FROM connectors WHERE token_hash = ?').bind(tokenHash).first());
+  if (!known) return json({ error: 'not_found' }, 404, {});
+  if (request.method !== 'POST') return json({ error: 'method' }, 405, {});
+
+  let msg: unknown;
+  try {
+    msg = await request.json();
+  } catch {
+    msg = null;
+  }
+  if (!isRecord(msg) || typeof msg.method !== 'string') {
+    return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid request' } }, 400, {});
+  }
+  // No id means a notification.
+  if (msg.id == null) return new Response(null, { status: 202 });
+  const reply = (result: unknown) => json({ jsonrpc: '2.0', id: msg.id, result }, 200, {});
+  const params = isRecord(msg.params) ? msg.params : {};
+
+  switch (msg.method) {
+    case 'initialize':
+      return reply({
+        protocolVersion: typeof params.protocolVersion === 'string' ? params.protocolVersion : '2025-06-18',
+        capabilities: { tools: {} },
+        serverInfo: { name: 'matlogg', version: '1' },
+      });
+    case 'ping':
+      return reply({});
+    case 'tools/list':
+      return reply({ tools: TOOLS });
+    case 'tools/call': {
+      const { result, failed } = await callTool(params.name, params.arguments, tokenHash, url.origin, db, env, ctx);
+      const text = typeof result === 'string' ? result : JSON.stringify(result);
+      return reply({ content: [{ type: 'text', text }], ...(failed ? { isError: true } : {}) });
+    }
+    default:
+      return json({ jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: 'Method not found' } }, 200, {});
+  }
+}
+
+async function inbox(request: Request, url: URL, env: Env, cors: Cors): Promise<Response> {
+  const db = env.DB;
+  if (!db) return json({ error: 'not_configured' }, 501, cors);
+  const m = url.pathname.match(new RegExp(`^/inbox/(${TOKEN})(?:/(recipes|foods|[\\w-]{36}))?$`));
+  if (!m) return json({ error: 'not_found' }, 404, cors);
+  const tokenHash = await sha256(m[1]);
+  const item: string | undefined = m[2];
+
+  if (request.method === 'PUT' && !item) {
+    await db
+      .prepare('INSERT INTO connectors (token_hash, created) VALUES (?, ?) ON CONFLICT (token_hash) DO NOTHING')
+      .bind(tokenHash, Date.now())
+      .run();
+    return json({ ok: true }, 200, cors);
+  }
+  if (request.method === 'PUT' && (item === 'recipes' || item === 'foods')) {
+    const body = await request.text();
+    let list: unknown;
+    try {
+      list = (JSON.parse(body) as Record<string, unknown>)[item];
+    } catch {}
+    const remove = item === 'foods' && list === null;
+    if ((!Array.isArray(list) && !remove) || body.length > RECIPES_MAX_CHARS) return json({ error: 'size' }, 413, cors);
+    await db
+      .prepare(`UPDATE connectors SET ${item} = ? WHERE token_hash = ?`)
+      .bind(remove ? null : JSON.stringify(list), tokenHash)
+      .run();
+    return json({ ok: true }, 200, cors);
+  }
+  if (request.method === 'GET' && !item) {
+    const { results } = await db
+      .prepare('SELECT id, data FROM inbox WHERE token_hash = ? ORDER BY created')
+      .bind(tokenHash)
+      .all<{ id: string; data: string }>();
+    return json({ items: results ?? [] }, 200, cors, { 'Cache-Control': 'no-store' });
+  }
+  if (request.method === 'DELETE' && item?.length === 36) {
+    await db.prepare('DELETE FROM inbox WHERE token_hash = ? AND id = ?').bind(tokenHash, item).run();
+    return json({ ok: true }, 200, cors);
+  }
+  if (request.method === 'DELETE') {
+    await db.batch([
+      db.prepare('DELETE FROM inbox WHERE token_hash = ?').bind(tokenHash),
+      db.prepare('DELETE FROM connectors WHERE token_hash = ?').bind(tokenHash),
+    ]);
+    return json({ ok: true }, 200, cors);
+  }
+  return json({ error: 'method' }, 405, cors);
+}
+
 function corsHeaders(origin: string): Cors {
   const allow = ALLOW_ORIGINS.length === 0 ? '*' : ALLOW_ORIGINS.includes(origin) ? origin : ALLOW_ORIGINS[0];
   return {
@@ -326,13 +757,14 @@ async function vetduat(request: Request, url: URL, cors: Cors): Promise<Response
 
 export default {
   async fetch(request: Request, env: Env = {}, ctx?: ExecutionContext): Promise<Response> {
-    const cors = corsHeaders(request.headers.get('Origin') ?? '');
+    const origin = request.headers.get('Origin') ?? '';
+    const cors = corsHeaders(origin);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     const url = new URL(request.url);
-    // Images are exempt: the app loads them without a referrer, so they carry no Origin.
-    const origin = request.headers.get('Origin') ?? '';
-    if (ALLOW_ORIGINS.length && !ALLOW_ORIGINS.includes(origin) && !isImagePath(url.pathname)) {
+    // The app loads images without a referrer.
+    const isMcp = url.pathname.startsWith('/mcp/');
+    if (ALLOW_ORIGINS.length && !ALLOW_ORIGINS.includes(origin) && !isImagePath(url.pathname) && !isMcp) {
       return json({ error: 'forbidden' }, 403, cors);
     }
     const costly = url.pathname === '/label' || url.pathname === '/kassal/search';
@@ -340,9 +772,11 @@ export default {
     const ip = request.headers.get('CF-Connecting-IP') ?? '';
     if (limiter && !(await limiter.limit({ key: ip })).success) return json({ error: 'rate_limited' }, 429, cors);
 
+    if (isMcp) return mcp(request, url, env, ctx);
     if (url.pathname.startsWith('/kassal/')) return kassal(url, env, ctx, cors);
     if (url.pathname === '/label') return readLabel(request, env, cors);
     if (url.pathname.startsWith('/share/')) return share(request, url, env, cors);
+    if (url.pathname.startsWith('/inbox/')) return inbox(request, url, env, cors);
     if (url.pathname.startsWith('/api/')) return vetduat(request, url, cors);
     return new Response('Not found', { status: 404, headers: cors });
   },
