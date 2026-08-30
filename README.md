@@ -44,6 +44,9 @@ tracker.
 - Share your days with a friend by sending a link. You see each other's days side by
   side and can copy a meal or a recipe across.
 - Automatic backup, restored on a new phone with a recovery code.
+- Connect Claude, and it can look up foods and save meals as recipes while you plan
+  what to eat. It sees your recipes, and the foods you've logged if you choose to share
+  them.
 - Import your history from MyFitnessPal. Its export has meal totals and weigh-ins, but
   not the foods themselves.
 - Norwegian and English, light and dark.
@@ -54,6 +57,12 @@ Everything is stored in the browser on your device. Nothing is sent anywhere unl
 you turn on sharing or backup, and both of those are encrypted on the phone before
 they leave it. The server can't read what it stores, because the key is only in the
 link you send your friend or in your recovery code.
+
+The exception is Claude. While it's connected, a copy of your recipes is kept on the
+server unencrypted so Claude can read them, and recipes it saves wait there until your
+phone collects them. If you turn on sharing the foods you've logged, a list of those
+from the last 90 days is kept there too, without dates or amounts. Disconnecting
+deletes all of it.
 
 If you lose the phone and never saved the recovery code, the diary is gone and nobody
 can get it back for you. The app nags you about this on purpose.
@@ -67,10 +76,13 @@ flowchart LR
   d1[("D1")]
   sources["VetDuAt, Kassalapp,<br/>Workers AI"]
   off["Open Food Facts"]
+  claude["Claude"]
 
   phone -- "search, barcodes, label photos" --> worker --> sources
   phone -- "search, barcodes" --> off
   phone -- "shared days and backup, encrypted" --> worker
+  claude -- "search, recipes, logged foods" --> worker
+  phone -- "recipes to and from Claude,<br/>logged foods if shared" --> worker
   worker --- d1
 ```
 
@@ -100,8 +112,8 @@ storage.
 ## The worker
 
 Some of it needs a server. A small Cloudflare Worker in [`worker/`](worker/) does the
-VetDuAt and Kassalapp lookups, reads labels and stores shared days, all on Cloudflare's
-free plan.
+VetDuAt and Kassalapp lookups, reads labels, stores shared days and talks to Claude, all
+on Cloudflare's free plan.
 
 The worker only answers the app at `bassepeder.github.io` and local dev. If you host
 your own copy, deploy your own worker and change `API` in `src/lib/lookup.ts`. The

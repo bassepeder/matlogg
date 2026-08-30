@@ -164,6 +164,7 @@ export interface Settings {
   flippedDays?: string[];
   body?: BodySettings;
   share?: ShareIdentity;
+  claude?: { token: string; foods?: boolean };
   friends?: Friend[];
   diaryImages?: boolean;
   // Show nutrients that have a goal without opening the rest of the summary.

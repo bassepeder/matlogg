@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { BackupSettings } from '../components/BackupSettings';
+import { ClaudeSettings } from '../components/ClaudeSettings';
 import { FriendsSettings } from '../components/FriendsSettings';
 import { Icon, type IconName } from '../components/Icon';
 import { MealPicker, TopBar } from '../components/Layout';
@@ -17,6 +18,7 @@ import { TrainingSettings } from '../components/TrainingSettings';
 import { lastBackupAt, subscribeBackup, turnOffBackup } from '../lib/autobackup';
 import { downloadBlob, exportBackup, importBackup, parseBackup } from '../lib/backup';
 import { fmtMetric } from '../lib/body';
+import { disconnectClaude } from '../lib/claude';
 import {
   countMealEntries,
   deleteAllData,
@@ -469,8 +471,8 @@ function MealsCard({ meals }: { meals: Meal[] }) {
   );
 }
 
-type Page = 'goals' | 'meals' | 'friends' | 'appearance' | 'data' | 'about';
-const PAGES: Page[] = ['goals', 'meals', 'friends', 'appearance', 'data', 'about'];
+type Page = 'goals' | 'meals' | 'friends' | 'integrations' | 'appearance' | 'data' | 'about';
+const PAGES: Page[] = ['goals', 'meals', 'friends', 'integrations', 'appearance', 'data', 'about'];
 const pageTitle = (page: Page) => t(page === 'friends' ? 'friends.title' : `settings.${page}`);
 
 export function SettingsView({ page }: { page?: string }) {
@@ -485,6 +487,7 @@ export function SettingsView({ page }: { page?: string }) {
         {which === 'goals' && <GoalsPage settings={settings} />}
         {which === 'meals' && <MealsCard meals={mealsOf(settings)} />}
         {which === 'friends' && <FriendsSettings settings={settings} available={!!apiUrl()} demo={demo} />}
+        {which === 'integrations' && !demo && !!apiUrl() && <ClaudeSettings settings={settings} />}
         {which === 'appearance' && <AppearancePage settings={settings} />}
         {which === 'data' && <DataPage settings={settings} demo={demo} />}
         {which === 'about' && <AboutPage demo={demo} />}
@@ -612,6 +615,14 @@ function Menu({ settings, demo }: { settings: Settings; demo: boolean }) {
             warn={unsaved}
             onClick={() => push('/settings/data')}
           />
+          {!demo && !!apiUrl() && (
+            <MenuRow
+              icon="plug"
+              title={pageTitle('integrations')}
+              sub={t(settings.claude ? 'claude.title' : 'settings.menuUnused')}
+              onClick={() => push('/settings/integrations')}
+            />
+          )}
         </ul>
         <ul className="list card settings-menu">
           <MenuRow
@@ -751,6 +762,7 @@ function DataPage({ settings, demo }: { settings: Settings; demo: boolean }) {
     // Also remove the shared days and the backup from the server, and carry on if it can't be reached.
     await stopSharing().catch(() => {});
     await turnOffBackup().catch(() => {});
+    await disconnectClaude().catch(() => {});
     await deleteAllData();
     location.reload();
   }

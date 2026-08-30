@@ -355,6 +355,32 @@
   user-select: all;
 }
 
+.feature-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.feature-list li {
+  display: flex;
+  gap: 10px;
+}
+
+.feature-list svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--primary);
+}
+
+.connector-url {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
 .recovery .link {
   justify-self: start;
   font-size: 13px;

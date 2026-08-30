@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 
 import App from './App';
 import { startAutoBackup } from './lib/autobackup';
+import { startClaudeSync } from './lib/claude';
 import { pruneUnusedFoods } from './lib/db';
 import { isDemo } from './lib/demo';
 import { seedDemo } from './lib/demoData';
@@ -26,6 +27,7 @@ setTimeout(() => pruneUnusedFoods().catch(() => {}), 5000);
 
 void startFriendSync();
 void startAutoBackup();
+void startClaudeSync();
 
 const ready = isDemo() ? seedDemo().catch(() => {}) : Promise.resolve();
 void ready.then(() =>

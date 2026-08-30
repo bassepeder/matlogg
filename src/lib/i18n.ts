@@ -216,6 +216,29 @@ const en = {
   'backup.restored': 'Restored the backup from {date}: {added} entries added, {skipped} already here.',
   'backup.badCode': 'That is not a recovery code. It has 32 letters and digits.',
   'backup.notFound': 'No backup was found for that code.',
+  'claude.title': 'Claude',
+  'claude.intro': 'Plan what to eat in a chat with Claude, and get the meals into Matlogg without typing them in.',
+  'claude.feature1': 'Claude saves meals here as recipes, with ingredients and weights',
+  'claude.feature2': 'It looks up the nutrition of real foods and products',
+  'claude.feature3': 'It sees your recipes. Change one here and carry on in the chat, or ask Claude to change it',
+  'claude.private':
+    'Claude only sees your recipes, and the foods you have logged if you share them. What you ate when, your weight and your goals never leave this phone.',
+  'claude.cleanup':
+    'A copy of what Claude can see is kept on the server while Claude is connected. Disconnecting deletes it, and the address stops working.',
+  'claude.foods': 'Share foods I have logged',
+  'claude.foodsHint':
+    'Claude can see which foods and products you have logged in the last 90 days, so you can ask for one you have used before. Not when or how much. Turning this off deletes the copy on the server.',
+  'claude.connect': 'Connect Claude',
+  'claude.connecting': 'Connecting…',
+  'claude.on': 'Claude is connected',
+  'claude.urlTitle': 'Connector address',
+  'claude.urlHint':
+    'In Claude, open Customize, then Connectors, and add this as a custom connector. Anyone with the address can read and change your recipes, so keep it to yourself. What Claude saves shows up the next time you open Matlogg.',
+  'claude.disconnect': 'Disconnect',
+  'claude.offConfirm':
+    'Disconnect Claude? The address stops working and the copy of what Claude can see is deleted from the server. Recipes Claude saved that have not arrived here yet are lost.',
+  'claude.unreachable': 'Could not reach the server. Check your connection.',
+  'claude.failed': 'That did not work right now. Try again.',
   'demo.banner': 'Demo mode: example data',
   'demo.exit': 'Exit',
   'demo.title': 'Demo mode',
@@ -553,6 +576,7 @@ const en = {
   'settings.bodyGoals': 'Goal weight and height',
   'settings.bodyGoalsUnset': 'Not set',
   'settings.appearance': 'Appearance',
+  'settings.integrations': 'Integrations',
   'settings.diaryImages': 'Pictures in the diary',
   'settings.diaryImagesHint': 'Show product pictures next to the foods you have logged.',
   'settings.meals': 'Meals',
@@ -604,7 +628,7 @@ const en = {
   'settings.and': ' and ',
   'settings.aboutProducts2': ' (Open Database License).',
   'settings.aboutLocal':
-    'What you log is stored only on this device. Product searches go to the sources above, and a label photo is sent to Cloudflare Workers AI to be read.',
+    'What you log is stored on this device. It only leaves it if you turn on backup, share your days with friends or let Claude see it. Product searches go to the sources above, and a label photo is sent to Cloudflare Workers AI to be read.',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -819,6 +843,30 @@ const nb: Record<MessageKey, string> = {
   'backup.restored': 'Gjenopprettet sikkerhetskopien fra {date}: {added} føringer lagt til, {skipped} fantes fra før.',
   'backup.badCode': 'Dette er ikke en gjenopprettingskode. Den har 32 bokstaver og tall.',
   'backup.notFound': 'Fant ingen sikkerhetskopi for den koden.',
+  'claude.title': 'Claude',
+  'claude.intro':
+    'Planlegg hva du skal spise i en samtale med Claude, og få måltidene inn i Matlogg uten å skrive dem inn selv.',
+  'claude.feature1': 'Claude lagrer måltider her som oppskrifter, med ingredienser og vekt',
+  'claude.feature2': 'Den slår opp næringsinnholdet i ekte matvarer og produkter',
+  'claude.feature3': 'Den ser oppskriftene dine. Endre en her og fortsett i samtalen, eller be Claude endre den',
+  'claude.private':
+    'Claude ser bare oppskriftene dine, og matvarene du har ført hvis du deler dem. Hva du spiste når, vekten og målene dine forlater aldri denne telefonen.',
+  'claude.cleanup':
+    'En kopi av det Claude kan se ligger på serveren så lenge Claude er koblet til. Når du kobler fra, slettes den, og adressen slutter å virke.',
+  'claude.foods': 'Del matvarer jeg har ført',
+  'claude.foodsHint':
+    'Claude kan se hvilke matvarer og produkter du har ført de siste 90 dagene, så du kan be om en du har brukt før. Ikke når eller hvor mye. Skrur du av dette, slettes kopien på serveren.',
+  'claude.connect': 'Koble til Claude',
+  'claude.connecting': 'Kobler til…',
+  'claude.on': 'Claude er koblet til',
+  'claude.urlTitle': 'Adresse til koblingen',
+  'claude.urlHint':
+    'Åpne Customize i Claude, gå til Connectors og legg til denne som en egendefinert connector. Alle som har adressen kan lese og endre oppskriftene dine, så hold den for deg selv. Det Claude lagrer dukker opp neste gang du åpner Matlogg.',
+  'claude.disconnect': 'Koble fra',
+  'claude.offConfirm':
+    'Koble fra Claude? Adressen slutter å virke, og kopien av det Claude kan se slettes fra serveren. Oppskrifter Claude har lagret som ikke har kommet hit ennå, går tapt.',
+  'claude.unreachable': 'Fikk ikke kontakt med serveren. Sjekk nettforbindelsen.',
+  'claude.failed': 'Det virket ikke akkurat nå. Prøv igjen.',
   'demo.banner': 'Demomodus: eksempeldata',
   'demo.exit': 'Avslutt',
   'demo.title': 'Demomodus',
@@ -1157,6 +1205,7 @@ const nb: Record<MessageKey, string> = {
   'settings.bodyGoals': 'Målvekt og høyde',
   'settings.bodyGoalsUnset': 'Ikke satt',
   'settings.appearance': 'Utseende',
+  'settings.integrations': 'Integrasjoner',
   'settings.diaryImages': 'Bilder i dagboken',
   'settings.diaryImagesHint': 'Vis produktbilder ved siden av matvarene du har ført.',
   'settings.meals': 'Måltider',
@@ -1209,7 +1258,7 @@ const nb: Record<MessageKey, string> = {
   'settings.and': ' og ',
   'settings.aboutProducts2': ' (Open Database License).',
   'settings.aboutLocal':
-    'Det du fører lagres bare på denne enheten. Produktsøk går til kildene over, og et bilde av en etikett sendes til Cloudflare Workers AI for å bli lest av.',
+    'Det du fører lagres på denne enheten. Det forlater den bare hvis du slår på sikkerhetskopi, deler dagene dine med venner eller lar Claude se det. Produktsøk går til kildene over, og et bilde av en etikett sendes til Cloudflare Workers AI for å bli lest av.',
 };
 
 const MESSAGES: Record<Lang, Record<MessageKey, string>> = { en, nb };

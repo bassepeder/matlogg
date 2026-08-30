@@ -81,7 +81,7 @@ export function cleanNutrients(n: Partial<Nutrients> | undefined): Nutrients | n
   return out;
 }
 
-function cleanIngredient(i: Partial<Ingredient>): Ingredient | null {
+export function cleanIngredient(i: Partial<Ingredient>): Ingredient | null {
   const per100 = cleanNutrients(i?.per100);
   if (!per100 || typeof i.name !== 'string' || !i.name.trim() || !isNum(i.grams) || i.grams <= 0) return null;
   const hasUnit = typeof i.unitLabel === 'string' && isNum(i.quantity) && isNum(i.unitGrams);
