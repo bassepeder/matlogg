@@ -2,17 +2,19 @@ import { useMemo, useState } from 'react';
 
 import { Thumb, imageCors } from '../components/FoodRow';
 import { NutrientGrid, TopBar } from '../components/Layout';
-import { portionLabel, t } from '../lib/i18n';
-import { fmt, fmtKcal, scale } from '../lib/nutrition';
+import { quantityLabel } from '../lib/entries';
+import { hasPicture } from '../lib/foodEmoji';
+import { t } from '../lib/i18n';
+import { fmtKcal, scale } from '../lib/nutrition';
 import { replace } from '../lib/router';
 import { decodeFood, saveSharedFood } from '../lib/share';
 import type { Food } from '../lib/types';
 import { per100Values } from './LogView';
 
-export function ImportView({ data }: { data: string }) {
-  const food = useMemo(() => decodeFood(data), [data]);
+export function ImportView({ encoded }: { encoded: string }) {
+  const food = useMemo(() => decodeFood(encoded), [encoded]);
   const [saving, setSaving] = useState(false);
-  const withImages = !!food?.ingredients?.some((i) => i.image);
+  const withImages = !!food?.ingredients?.some((i) => hasPicture(i.image, i.name, i.foodId));
 
   async function save() {
     if (!food) return;
@@ -54,7 +56,7 @@ export function ImportView({ data }: { data: string }) {
                   {food.ingredients.map((ing, i) => (
                     <li key={i}>
                       <div className="row">
-                        {withImages && <Thumb src={ing.image} />}
+                        {withImages && <Thumb src={ing.image} name={ing.name} id={ing.foodId} />}
                         <span className="row-main">
                           <span className="row-title">{ing.name}</span>
                           <span className="row-sub">

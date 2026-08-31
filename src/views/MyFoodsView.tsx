@@ -5,6 +5,7 @@ import { FoodRow } from '../components/FoodRow';
 import { Icon } from '../components/Icon';
 import { BottomNav } from '../components/Layout';
 import { myFoods } from '../lib/db';
+import { hasPicture } from '../lib/foodEmoji';
 import { t } from '../lib/i18n';
 import { push } from '../lib/router';
 import { buildIndex, searchFoods } from '../lib/search';
@@ -43,7 +44,7 @@ export function MyFoodsView() {
       : [...foods].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
     return kind === 'all' ? list : list.filter((f) => kindOf(f) === kind);
   }, [q, index, foods, kind]);
-  const withImages = shown.some((f) => f.image);
+  const withImages = shown.some((f) => hasPicture(f.image, f.name, f.id));
 
   return (
     <>

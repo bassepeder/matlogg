@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { MealPicker, NutrientGrid, TopBar } from '../components/Layout';
 import { mealForTime } from '../lib/dates';
 import { db } from '../lib/db';
+import { foodEmoji } from '../lib/foodEmoji';
 import { useMeals } from '../lib/hooks';
 import { getLang, portionLabel, t } from '../lib/i18n';
 import { isPhoto } from '../lib/image';
@@ -152,6 +153,7 @@ export function LogView(props: Props) {
   const quantity = untouched && entry.quantity != null && unit.label !== 'g' ? entry.quantity : parseNum(qty);
   const grams = untouched ? entry.grams : quantity != null && quantity > 0 ? quantity * unit.grams : 0;
   const amount = scale(current.per100, grams);
+  const emoji = foodEmoji(current.name, current.id);
   const date = entry?.date ?? props.date!;
   const canEditFood = current.source !== 'matvaretabellen' && food != null;
 
@@ -212,13 +214,19 @@ export function LogView(props: Props) {
       />
       <main className="page with-action">
         <section className="food-head">
-          {current.image && (
+          {current.image ? (
             <img
               src={current.image}
               crossOrigin={imageCors(current.image)}
               alt=""
               className={isPhoto(current.image) ? 'food-image photo' : 'food-image'}
             />
+          ) : (
+            emoji && (
+              <span className="food-image emoji" aria-hidden="true">
+                {emoji}
+              </span>
+            )
           )}
           <div>
             <h1>{current.name}</h1>

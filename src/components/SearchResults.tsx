@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { hasPicture } from '../lib/foodEmoji';
 import type { FriendRecipe } from '../lib/friends';
 import { t } from '../lib/i18n';
 import { apiUrl, type LookupResult } from '../lib/lookup';
@@ -133,10 +134,10 @@ export function SearchResults({
   function items(id: GroupId, limit: number) {
     if (id === 'mine' || id === 'mvt') {
       const foods = id === 'mine' ? mine : mvt;
-      const thumbs = foods.some((f) => f.image);
+      const withImages = foods.some((f) => hasPicture(f.image, f.name, f.id));
       return foods
         .slice(0, limit)
-        .map((f) => <FoodRow key={f.id} food={f} thumb={thumbs} onClick={() => onPickFood(f)} />);
+        .map((f) => <FoodRow key={f.id} food={f} thumb={withImages} onClick={() => onPickFood(f)} />);
     }
     return remote[id].slice(0, limit).map((r, i) =>
       r.food ? (

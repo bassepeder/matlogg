@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { findByBarcode } from '../lib/barcode';
 import { db, myFoods, recentFoods, type RecentFood } from '../lib/db';
 import { focusOnMount } from '../lib/focus';
+import { hasPicture } from '../lib/foodEmoji';
 import { useMatvaretabellen } from '../lib/hooks';
 import { portionLabel, t } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
@@ -100,7 +101,7 @@ function SearchStep({
   const mine = useMemo(() => saved.filter((f) => f.id !== excludeId), [saved, excludeId]);
   const index = useMemo(() => [...buildIndex(mine), ...(table ? buildIndex(table.foods) : [])], [mine, table]);
   const usage = useMemo(() => new Map(recent.map((r) => [r.entry.foodId, r.count])), [recent]);
-  const recentImages = recent.some((r) => r.image);
+  const withImages = recent.some((r) => hasPicture(r.image, r.entry.name, r.entry.foodId));
   const results = useMemo(
     () =>
       q.trim()
@@ -168,7 +169,7 @@ function SearchStep({
                 .map(({ entry, image }) => (
                   <li key={entry.foodId}>
                     <button className="row" onClick={() => pickById(entry.foodId)}>
-                      {recentImages && <Thumb src={image} />}
+                      {withImages && <Thumb src={image} name={entry.name} id={entry.foodId} />}
                       <span className="row-main">
                         <span className="row-title">{entry.name}</span>
                         {entry.brand && <span className="row-sub">{entry.brand}</span>}

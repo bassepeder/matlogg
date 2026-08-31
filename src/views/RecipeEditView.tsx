@@ -8,6 +8,7 @@ import { TopBar } from '../components/Layout';
 import { PhotoPicker } from '../components/PhotoPicker';
 import { db, newId } from '../lib/db';
 import { focusOnMount } from '../lib/focus';
+import { hasPicture } from '../lib/foodEmoji';
 import { portionLabel, t } from '../lib/i18n';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
 import { buildRecipeFood, rawWeight, recipeTotals, recipeWeight } from '../lib/recipe';
@@ -77,7 +78,7 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
   }
   if (!ready) return <TopBar title={t('recipe.edit')} />;
 
-  const withImages = ingredients.some((ing) => ing.image);
+  const withImages = ingredients.some((ing) => hasPicture(ing.image, ing.name, ing.foodId));
   const servingCount = Math.max(1, Math.round(parseNum(servings) ?? 1));
   const cookedGrams = parseNum(cooked);
   const weight = recipeWeight(ingredients, cookedGrams);
@@ -178,7 +179,7 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
               {ingredients.map((ing, i) => (
                 <li key={`${ing.foodId}-${i}`}>
                   <button className="row" onClick={() => setPicker({ mode: 'edit', index: i })}>
-                    {withImages && <Thumb src={ing.image} />}
+                    {withImages && <Thumb src={ing.image} name={ing.name} id={ing.foodId} />}
                     <span className="row-main">
                       <span className="row-title">{ing.name}</span>
                       <span className="row-sub">

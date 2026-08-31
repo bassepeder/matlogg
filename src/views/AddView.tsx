@@ -7,7 +7,9 @@ import { TopBar } from '../components/Layout';
 import { useFriendRecipes } from '../components/People';
 import { SearchResults } from '../components/SearchResults';
 import { db, myFoods, recentFoods, type RecentFood } from '../lib/db';
+import { amountLabel, entryTitle } from '../lib/entries';
 import { focusOnMount } from '../lib/focus';
+import { hasPicture } from '../lib/foodEmoji';
 import { adoptRecipe } from '../lib/friends';
 import { useMatvaretabellen, useMeals } from '../lib/hooks';
 import { t } from '../lib/i18n';
@@ -69,7 +71,7 @@ export function AddView({ date, meal, initialQuery }: { date: string; meal: Meal
   const mvtIndex = useMemo(() => (table ? buildIndex(table.foods) : []), [table]);
   const myIndex = useMemo(() => buildIndex(mine), [mine]);
   const usage = useMemo(() => new Map(recent.map((r) => [r.entry.foodId, r.count])), [recent]);
-  const recentImages = recent.some((r) => r.image);
+  const withImages = recent.some((r) => hasPicture(r.image, r.entry.name, r.entry.foodId));
   const results = useMemo(
     () =>
       q.trim()
@@ -178,7 +180,7 @@ export function AddView({ date, meal, initialQuery }: { date: string; meal: Meal
                           )
                         }
                       >
-                        {recentImages && <Thumb src={image} />}
+                        {withImages && <Thumb src={image} name={logged.name} id={logged.foodId} />}
                         <span className="row-main">
                           <span className="row-title">{entryTitle(entry)}</span>
                           <span className="row-sub">

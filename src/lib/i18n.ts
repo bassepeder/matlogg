@@ -579,6 +579,8 @@ const en = {
   'settings.integrations': 'Integrations',
   'settings.diaryImages': 'Pictures in the diary',
   'settings.diaryImagesHint': 'Show product pictures next to the foods you have logged.',
+  'settings.foodEmoji': 'Emoji for foods without a picture',
+  'settings.foodEmojiHint': 'Basic foods like potatoes and chicken have no product picture, so they get an emoji.',
   'settings.meals': 'Meals',
   'settings.mealsHint': 'The meals in your diary. Tap a name to change it, and drag the handle to reorder.',
   'settings.mealNameAria': 'Name of {meal}',
@@ -1208,6 +1210,8 @@ const nb: Record<MessageKey, string> = {
   'settings.integrations': 'Integrasjoner',
   'settings.diaryImages': 'Bilder i dagboken',
   'settings.diaryImagesHint': 'Vis produktbilder ved siden av matvarene du har ført.',
+  'settings.foodEmoji': 'Emoji for matvarer uten bilde',
+  'settings.foodEmojiHint': 'Basisvarer som poteter og kylling har ikke noe produktbilde, så de får en emoji.',
   'settings.meals': 'Måltider',
   'settings.mealsHint':
     'Måltidene i dagboken. Trykk på et navn for å endre det, og dra i håndtaket for å endre rekkefølgen.',

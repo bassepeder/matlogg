@@ -15,6 +15,7 @@ import { addDays, dayLabel, mealForTime, todayISO } from '../lib/dates';
 import { copyEntries, DEFAULT_SETTINGS, db, notYetCopied } from '../lib/db';
 import { enterDemo, isDemo } from '../lib/demo';
 import { amountLabel, entryTitle, groupEntries } from '../lib/entries';
+import { hasPicture } from '../lib/foodEmoji';
 import { LOGGED_DAYS, loggedDates, setPerson, sharedStreak, sharedWindow, toEntries } from '../lib/friends';
 import { mealsOf, useSettingsState, useToday } from '../lib/hooks';
 import { t } from '../lib/i18n';
@@ -313,8 +314,8 @@ export function DiaryView({ date }: { date: string }) {
               (yesterday ?? []).filter((e) => e.meal === meal),
               list,
             );
-            const thumbs = showImages && list.some((e) => images?.has(e.foodId));
-            const thumb = (e: Entry) => (thumbs ? { image: images?.get(e.foodId) } : undefined);
+            const withImages = showImages && list.some((e) => hasPicture(images?.get(e.foodId), e.name, e.foodId));
+            const thumb = (e: Entry) => (withImages ? { image: images?.get(e.foodId) } : undefined);
             // Don't offer the usual meal if yesterday's line already offers the same thing.
             const usual = list.length === 0 && history ? usualMeal(history, meal) : null;
             const showUsual = usual && mealSignature(usual.entries) !== mealSignature(sameAsYesterday);
@@ -450,7 +451,7 @@ function EntryRow({
   return (
     <SwipeRow deleteLabel={t('diary.delete')} onDelete={onDelete}>
       <button className={inGroup ? 'row in-group' : 'row'} onClick={() => push(`/entry/${e.id}`)}>
-        {thumb && <Thumb src={thumb.image} />}
+        {thumb && <Thumb src={thumb.image} name={e.name} id={e.foodId} />}
         <span className="row-main">
           <span className="row-title">{entryTitle(e)}</span>
           {sub && <span className="row-sub">{sub}</span>}

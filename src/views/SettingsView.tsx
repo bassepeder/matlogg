@@ -30,6 +30,7 @@ import {
 } from '../lib/db';
 import { db } from '../lib/db';
 import { enterDemo, exitDemo, isDemo } from '../lib/demo';
+import { emojiOn, setEmojiOn } from '../lib/foodEmoji';
 import { agoLabel, stopSharing } from '../lib/friends';
 import { mealsOf, useMatvaretabellen, useSettings } from '../lib/hooks';
 import { detectLang, getLangSetting, setLangSetting, t, type LangSetting } from '../lib/i18n';
@@ -645,6 +646,7 @@ function Menu({ settings, demo }: { settings: Settings; demo: boolean }) {
 
 function AppearancePage({ settings }: { settings: Settings }) {
   const [theme, setThemeState] = useState<Theme>(getTheme);
+  const [emoji, setEmoji] = useState(emojiOn);
   return (
     <section className="card settings-rows">
       <div className="settings-row">
@@ -692,6 +694,23 @@ function AppearancePage({ settings }: { settings: Settings }) {
           className="switch"
           checked={!!settings.diaryImages}
           onChange={(e) => saveSettings({ diaryImages: e.currentTarget.checked })}
+        />
+      </div>
+      <div className="settings-row">
+        <label htmlFor="food-emoji">
+          {t('settings.foodEmoji')}
+          <small className="muted">{t('settings.foodEmojiHint')}</small>
+        </label>
+        <input
+          id="food-emoji"
+          type="checkbox"
+          role="switch"
+          className="switch"
+          checked={emoji}
+          onChange={(e) => {
+            setEmojiOn(e.currentTarget.checked);
+            setEmoji(e.currentTarget.checked);
+          }}
         />
       </div>
     </section>

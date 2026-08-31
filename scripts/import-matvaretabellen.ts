@@ -5,6 +5,7 @@ const API = 'https://www.matvaretabellen.no/api';
 const OUT_DIR = new URL('../public/data/', import.meta.url);
 const OUT = new URL('matvaretabellen.json', OUT_DIR);
 const NAMES_OUT = new URL('../src/lib/portion-names.en.json', import.meta.url);
+const GROUPS_OUT = new URL('../src/lib/mvt-groups.json', import.meta.url);
 
 interface ApiQuantity {
   quantity?: number;
@@ -155,6 +156,11 @@ await writeFile(OUT, body);
 
 const sortedNames = Object.fromEntries(Object.entries(portionNamesEn).sort(([a], [b]) => a.localeCompare(b, 'nb')));
 await writeFile(NAMES_OUT, JSON.stringify(sortedNames, null, 2) + '\n');
+
+// The app picks an emoji from the food group before the table itself has loaded.
+const groups: Record<string, string[]> = {};
+for (const r of foods) if (r.g) (groups[r.g] ??= []).push(r.id);
+await writeFile(GROUPS_OUT, JSON.stringify(groups, null, 2) + '\n');
 
 console.log(`Wrote ${foods.length} foods (${(body.length / 1024).toFixed(0)} KB) to ${OUT.pathname}`);
 if (skipped.length) console.log(`Skipped ${skipped.length} without energy data: ${skipped.join(', ')}`);

@@ -1,3 +1,4 @@
+import { foodEmoji } from '../lib/foodEmoji';
 import { getLang, t } from '../lib/i18n';
 import { isPhoto } from '../lib/image';
 import { fmtKcal } from '../lib/nutrition';
@@ -8,9 +9,12 @@ export function imageCors(src?: string): 'anonymous' | undefined {
   return src?.includes('/api/images/') ? 'anonymous' : undefined;
 }
 
-export function Thumb({ src }: { src?: string }) {
+// A food without a picture gets an emoji when `name` is passed.
+export function Thumb({ src, name, id }: { src?: string; name?: string; id?: string }) {
+  const emoji = !src && name ? foodEmoji(name, id) : undefined;
   return (
-    <span className="thumb">
+    <span className={emoji ? 'thumb emoji' : 'thumb'}>
+      {emoji}
       {src && (
         <img
           src={src}
@@ -50,7 +54,7 @@ export function FoodRow({
   return (
     <li>
       <button className="row" onClick={onClick}>
-        {thumb && <Thumb src={food.image} />}
+        {thumb && <Thumb src={food.image} name={food.name} id={food.id} />}
         <span className="row-main">
           <span className="row-title">{food.name}</span>
           {detail && <span className="row-sub">{detail}</span>}
