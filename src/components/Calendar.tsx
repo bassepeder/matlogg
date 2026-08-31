@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { fromISODate, monthGrid, monthTitle, todayISO, weekdayNames } from '../lib/dates';
 import { db } from '../lib/db';
+import { useEscape } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { entryNutrients } from '../lib/nutrition';
+import { useBackToClose } from '../lib/router';
 import { Icon } from './Icon';
 
 export function Calendar({
@@ -32,11 +34,9 @@ export function Calendar({
     return map;
   }, [first, last]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useBackToClose(onClose);
+
+  useEscape(onClose);
 
   const shift = (delta: number) =>
     setView(({ year, month }) => {

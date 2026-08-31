@@ -22,7 +22,7 @@ import { t } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
 import { MFP_FOOD_ID } from '../lib/mfp';
 import { entryNutrients, fmt, fmtKcal, goalsOn, sum } from '../lib/nutrition';
-import { push, replace } from '../lib/router';
+import { closeAndReplace, push, replace } from '../lib/router';
 import { mealLabel, type Entry, type MealId } from '../lib/types';
 import { mealSignature, usualMeal, usualNames } from '../lib/usual';
 
@@ -208,10 +208,7 @@ export function DiaryView({ date }: { date: string }) {
           date={date}
           kcalGoalOn={(iso) => goalsOn(settings ?? DEFAULT_SETTINGS, iso).kcal}
           onClose={() => setCalendarOpen(false)}
-          onPick={(iso) => {
-            setCalendarOpen(false);
-            replace(iso === todayISO() ? '/' : `/day/${iso}`);
-          }}
+          onPick={(iso) => closeAndReplace(iso === todayISO() ? '/' : `/day/${iso}`)}
         />
       )}
 

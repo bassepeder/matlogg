@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 
 const listeners = new Set<() => void>();
 let stack: string[] = [];
@@ -46,6 +46,12 @@ export function back(fallback = '/') {
   else replace(fallback);
 }
 
+// The sheet's history entry has to go before the page is replaced.
+export function closeAndReplace(path: string) {
+  window.addEventListener('popstate', () => replace(path), { once: true });
+  history.back();
+}
+
 export function backTo(match: (path: string) => boolean, fallback: string) {
   for (let j = index - 1; j >= 0; j--) {
     if (stack[j] != null && match(stack[j])) {
@@ -56,7 +62,26 @@ export function backTo(match: (path: string) => boolean, fallback: string) {
   replace(fallback);
 }
 
-export const isDiaryPath = (p: string) => p === '/' || p.startsWith('/day/');
+// The phone's back closes the sheet, not the page under it.
+export function useBackToClose(onClose: () => void) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    push(currentPath());
+    let popped = false;
+    const onPop = () => {
+      popped = true;
+      close.current();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      if (!popped) history.back();
+    };
+  }, []);
+}
+
+const isDiaryPath = (p: string) => p === '/' || p.startsWith('/day/');
 
 export function backToDiary(date: string) {
   backTo(isDiaryPath, `/day/${date}`);

@@ -10,6 +10,7 @@ import { portionLabel, t } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
 import { getFood } from '../lib/matvaretabellen';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
+import { useBackToClose } from '../lib/router';
 import { buildIndex, genericSearch, searchFoods } from '../lib/search';
 import type { Food, Ingredient } from '../lib/types';
 import { defaultQuantity, isNutrientUnit, unitsFor } from '../lib/units';
@@ -52,11 +53,9 @@ export function IngredientPicker({
     );
   }, [editing]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useBackToClose(onClose);
+
+  useEscape(onClose);
 
   return (
     <div className="fullscreen-sheet" role="dialog" aria-label={editing ? t('ingredient.edit') : t('ingredient.add')}>
