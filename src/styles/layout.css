@@ -220,6 +220,14 @@
   top: calc(32px + env(safe-area-inset-top, 0px));
 }
 
+.app.demo .fullscreen-sheet {
+  top: calc(32px + env(safe-area-inset-top, 0px));
+}
+
+.app.demo .fullscreen-sheet .topbar {
+  top: 0;
+}
+
 .demo-offer {
   display: grid;
   gap: 10px;

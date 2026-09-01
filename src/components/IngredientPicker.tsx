@@ -4,19 +4,22 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { findByBarcode } from '../lib/barcode';
 import { db, myFoods, recentFoods, type RecentFood } from '../lib/db';
 import { focusOnMount } from '../lib/focus';
-import { hasPicture } from '../lib/foodEmoji';
-import { useMatvaretabellen } from '../lib/hooks';
-import { portionLabel, t } from '../lib/i18n';
+import { foodEmoji, hasPicture } from '../lib/foodEmoji';
+import { useEscape, useMatvaretabellen } from '../lib/hooks';
+import { t } from '../lib/i18n';
+import { isPhoto } from '../lib/image';
 import { apiUrl } from '../lib/lookup';
 import { getFood } from '../lib/matvaretabellen';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
 import { useBackToClose } from '../lib/router';
 import { buildIndex, genericSearch, searchFoods } from '../lib/search';
 import type { Food, Ingredient } from '../lib/types';
-import { defaultQuantity, isNutrientUnit, unitsFor } from '../lib/units';
+import { defaultQuantity, unitOptionLabel, unitsFor } from '../lib/units';
+import { per100Values } from '../views/LogView';
 import { BarcodeScanner } from './BarcodeScanner';
-import { Thumb } from './FoodRow';
+import { imageCors, Thumb } from './FoodRow';
 import { Icon } from './Icon';
+import { MacroCells, NutrientGrid } from './Layout';
 import { SearchResults } from './SearchResults';
 
 const EMPTY_FOODS: Food[] = [];
@@ -46,6 +49,7 @@ export function IngredientPicker({
       name: editing.name,
       brand: editing.brand,
       per100: editing.per100,
+      image: editing.image,
     };
     getFood(editing.foodId).then(
       (f) => setFood(f ?? snapshot),
@@ -276,7 +280,8 @@ function AmountStep({
   const unit = units[unitIdx] ?? units[0];
   const quantity = parseNum(qty);
   const grams = quantity != null && quantity > 0 ? quantity * unit.grams : 0;
-  const amount = scale(food.per100, grams);
+  const nutrients = scale(food.per100, grams);
+  const emoji = foodEmoji(food.name, food.id);
 
   function done() {
     if (grams <= 0) return;
@@ -299,6 +304,20 @@ function AmountStep({
     <>
       <main className="page sheet-page with-action">
         <section className="food-head">
+          {food.image ? (
+            <img
+              src={food.image}
+              crossOrigin={imageCors(food.image)}
+              alt=""
+              className={isPhoto(food.image) ? 'food-image photo' : 'food-image'}
+            />
+          ) : (
+            emoji && (
+              <span className="food-image emoji" aria-hidden="true">
+                {emoji}
+              </span>
+            )
+          )}
           <div>
             <h1>{food.name}</h1>
             {food.brand && <p className="muted">{food.brand}</p>}
@@ -340,22 +359,11 @@ function AmountStep({
           {unit.label !== 'g' && <p className="hint">= {fmt(grams)} g</p>}
         </section>
         <section className="card totals">
-          <div>
-            <strong>{fmtKcal(amount.kcal)}</strong>
-            <span>{t('macro.kcalShort')}</span>
-          </div>
-          <div className="protein">
-            <strong>{fmt(amount.protein)}</strong>
-            <span>{t('macro.proteinShort')}</span>
-          </div>
-          <div className="carbs">
-            <strong>{fmt(amount.carbs)}</strong>
-            <span>{t('macro.carbsShort')}</span>
-          </div>
-          <div className="fat">
-            <strong>{fmt(amount.fat)}</strong>
-            <span>{t('macro.fatShort')}</span>
-          </div>
+          <MacroCells n={nutrients} />
+        </section>
+        <section className="card">
+          <h3 className="section-title inline">{t('log.per100')}</h3>
+          <NutrientGrid values={per100Values(food)} />
         </section>
         {onRemove && (
           <button className="btn danger-text wide" onClick={onRemove}>
