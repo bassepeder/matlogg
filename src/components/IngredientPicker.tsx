@@ -320,7 +320,7 @@ function AmountStep({
           )}
           <div>
             <h1>{food.name}</h1>
-            {food.brand && <p className="muted">{food.brand}</p>}
+            {(food.brand || food.ean) && <p className="muted">{[food.brand, food.ean].filter(Boolean).join(' · ')}</p>}
           </div>
         </section>
         <section className="card">

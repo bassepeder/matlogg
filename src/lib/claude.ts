@@ -3,7 +3,7 @@ import { db, getSettings, saveSettings } from './db';
 import { isDemo } from './demo';
 import { randomBytes, toBase64Url } from './friends';
 import { t } from './i18n';
-import { API, apiUrl } from './lookup';
+import { API, apiUrl, lookupBarcode } from './lookup';
 import { buildRecipeFood } from './recipe';
 import { cleanImage, cleanIngredient } from './share';
 import type { Entry, Food, Ingredient } from './types';
@@ -97,14 +97,34 @@ async function send(token: string, what: 'recipes' | 'foods', list: unknown[]): 
 
 type Saved = Pick<Food, 'id' | 'name'> & { servings: number; ingredients: Ingredient[] };
 
+const PRODUCT_ID = /^ean:\d{8,14}$/;
+
 export function readSaved(data: string): Saved | null {
   try {
     const r = JSON.parse(data) as Saved;
-    const ingredients = r.ingredients.map(cleanIngredient).filter((i): i is Ingredient => i !== null);
+    // cleanIngredient would drop the product ids.
+    const ingredients = r.ingredients
+      .map((raw) => {
+        const i = cleanIngredient(raw);
+        return i && PRODUCT_ID.test(raw.foodId) ? { ...i, foodId: raw.foodId } : i;
+      })
+      .filter((i): i is Ingredient => i !== null);
     if (!r.id.startsWith('recipe:') || !ingredients.length) return null;
     return { id: r.id, name: r.name, servings: r.servings, ingredients };
   } catch {
     return null;
+  }
+}
+
+// Products Claude picked aren't on the phone yet.
+async function saveProducts(ingredients: Ingredient[]): Promise<void> {
+  for (const i of ingredients) {
+    if (!PRODUCT_ID.test(i.foodId) || (await db.foods.get(i.foodId))) continue;
+    const food = await lookupBarcode(i.foodId.slice(4), apiUrl()).then(
+      (r) => r.food,
+      () => undefined,
+    );
+    if (food?.id === i.foodId) await db.foods.put(food);
   }
 }
 
@@ -121,6 +141,7 @@ async function collectFromClaude(): Promise<void> {
       await db.foods.put(old?.image ? { ...recipe, image: old.image } : recipe);
     }
     await inbox(token, 'DELETE', `/${item.id}`);
+    if (saved) await saveProducts(saved.ingredients);
   }
 }
 

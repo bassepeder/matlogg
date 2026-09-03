@@ -15,12 +15,13 @@ describe('readSaved', () => {
       ingredients: [
         { foodId: 'mvt:03.001', name: 'Kylling', grams: 200, per100 },
         { foodId: 'ean:123', name: 'Potet', image: 'https://bilder.ngdata.no/potet.jpg', grams: 200, per100 },
+        { foodId: 'ean:7035620025037', name: 'Kyllingfilet', grams: 300, per100 },
       ],
     });
     const saved = readSaved(data)!;
     expect(saved).toMatchObject({ id: 'recipe:abc', name: 'Frokost', servings: 2 });
-    // Ids other than Matvaretabellen's are dropped.
-    expect(saved.ingredients.map((i) => i.foodId)).toEqual(['mvt:03.001', '']);
+    // Only Matvaretabellen ids and barcodes are kept.
+    expect(saved.ingredients.map((i) => i.foodId)).toEqual(['mvt:03.001', '', 'ean:7035620025037']);
     expect(saved.ingredients[1].image).toBe('https://bilder.ngdata.no/potet.jpg');
   });
 
