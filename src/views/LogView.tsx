@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 import { imageCors } from '../components/FoodRow';
 import { Icon } from '../components/Icon';
@@ -71,18 +71,17 @@ export function LogView(props: Props) {
   const entry = loaded?.entry;
   const foodId = props.foodId ?? entry?.foodId;
 
-  const [food, setFood] = useState<Food | null | undefined>(undefined);
-  useEffect(() => {
-    if (!foodId || foodId === 'quick') return;
-    let alive = true;
-    getFood(foodId).then(
-      (f) => alive && setFood(f ?? null),
-      () => alive && setFood(null),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [foodId]);
+  // A scan can fill in the picture after this opens.
+  const food = useLiveQuery<Food | null | undefined>(
+    () =>
+      !foodId || foodId === 'quick'
+        ? undefined
+        : getFood(foodId).then(
+            (f) => f ?? null,
+            () => null,
+          ),
+    [foodId],
+  );
 
   const current: Food | undefined = food ?? (entry ? foodFromEntry(entry) : undefined);
   const units = current ? unitsFor(current) : [];

@@ -513,18 +513,29 @@ export async function lookupBarcode(ean: string, vetduatProxy?: string): Promise
   const errors: string[] = [];
   let partial: LookupResult['partial'];
   // VetDuAt has the best names.
-  const withEarlier = (r: LookupResult & { food: Food }): LookupResult => {
+  const withEarlier = (r: LookupResult & { food: Food }): LookupResult & { food: Food } => {
     if (partial?.name) r.food.name = partial.name;
     if (partial?.brand) r.food.brand = partial.brand;
     r.food.packageGrams ??= partial?.packageGrams;
+    r.food.image ??= partial?.image;
     return { ...r, warnings: errors };
+  };
+  type Source = () => Promise<LookupResult | null | undefined>;
+  const fromOff: Source = () => lookupOpenFoodFacts(ean);
+  const fromKassal: Source = () => lookupKassal(ean, vetduatProxy ?? '');
+  const withPicture = async (r: LookupResult & { food: Food }, ...later: Source[]): Promise<LookupResult> => {
+    for (const source of later) {
+      if (r.food.image) break;
+      r.food.image = (await source().catch(() => null))?.partial?.image;
+    }
+    return r;
   };
 
   // EPD is the grocery industry's own master data.
   if (vetduatProxy) {
     try {
       const r = await lookupVetduat(ean, vetduatProxy);
-      if (r?.food) return { ...r, warnings: errors };
+      if (r?.food) return withPicture(withEarlier(r as LookupResult & { food: Food }), fromOff, fromKassal);
       partial = r?.partial;
     } catch (e) {
       errors.push((e as Error).message);
@@ -533,8 +544,8 @@ export async function lookupBarcode(ean: string, vetduatProxy?: string): Promise
 
   let offFailed = false;
   try {
-    const r = await lookupOpenFoodFacts(ean);
-    if (r?.food) return withEarlier(r as LookupResult & { food: Food });
+    const r = await fromOff();
+    if (r?.food) return withPicture(withEarlier(r as LookupResult & { food: Food }), fromKassal);
     partial = { ...r?.partial, ...stripEmpty(partial) };
   } catch (e) {
     offFailed = true;
@@ -544,7 +555,7 @@ export async function lookupBarcode(ean: string, vetduatProxy?: string): Promise
   let kassalAnswered = false;
   if (vetduatProxy) {
     try {
-      const r = await lookupKassal(ean, vetduatProxy);
+      const r = await fromKassal();
       kassalAnswered = r !== undefined;
       if (r?.food) return withEarlier(r as LookupResult & { food: Food });
       if (r?.partial) partial = { ...r.partial, ...stripEmpty(partial) };

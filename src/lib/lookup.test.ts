@@ -325,6 +325,23 @@ describe('lookupBarcode', () => {
     expect(r.food?.name).toBe('Grandiosa Pepperoni 500g');
   });
 
+  it('takes the picture from Open Food Facts when VetDuAt has none', async () => {
+    const noPicture = { ...vetduatProduct, pakninger: [{ ...vetduatProduct.pakninger[0], harBilde: false }] };
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes('/api/products/search')) return json({ products: [{ variantIdentityGuid: 'guid-1' }] });
+      if (url.includes('/api/products/')) return json(noPicture);
+      return json({ status: 1, product: { ...offProduct, image_front_small_url: 'https://off.test/p.jpg' } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const r = await lookupBarcode('7039010019828', 'https://proxy.test');
+    expect(r.food).toMatchObject({
+      source: 'vetduat',
+      name: 'Grandiosa Pepperoni 500g',
+      image: 'https://off.test/p.jpg',
+    });
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('/kassal/'))).toBe(false);
+  });
+
   it('warns about a failing proxy when Open Food Facts answers', async () => {
     vi.stubGlobal(
       'fetch',
@@ -550,6 +567,19 @@ describe('Kassalapp', () => {
     const r = await lookupBarcode(tuna.ean, 'https://proxy.test');
     expect(r.food?.source).toBe('kassalapp');
     expect(calls.at(-1)).toBe('https://proxy.test/kassal/ean/7032069727508');
+  });
+
+  it('gives the picture when Open Food Facts has the nutrition but no picture', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/api/products/search')) return json({ products: [] });
+        if (url.includes('openfoodfacts')) return json({ status: 1, product: offProduct });
+        return json({ data: { products: [tuna], nutrition } });
+      }),
+    );
+    const r = await lookupBarcode(tuna.ean, 'https://proxy.test');
+    expect(r.food).toMatchObject({ source: 'openfoodfacts', name: 'Brownies', image: 'https://img.test/t.jpg' });
   });
 
   it('throws when Open Food Facts is down and there is no Kassalapp', async () => {

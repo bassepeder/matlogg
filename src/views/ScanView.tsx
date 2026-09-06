@@ -38,6 +38,7 @@ export function ScanView({ date, meal }: { date: string; meal: MealId }) {
           name: result.partial?.name,
           brand: result.partial?.brand,
           pkg: result.partial?.packageGrams,
+          image: result.partial?.image,
           notice: result.partial?.name ? 'nonutrition' : 'notfound',
         }),
       );

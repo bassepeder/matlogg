@@ -92,9 +92,10 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
     { status: 'reading' } | { status: 'done' } | { status: 'error'; text: string } | null
   >(null);
   const [picked, setPicked] = useState<{ image?: string } | null>(null);
-  const image = picked ? picked.image : existing?.image;
+  const fromLookup = query.get('image') ?? undefined;
+  const image = picked ? picked.image : (existing?.image ?? fromLookup);
   // A product picture is a URL, while a photo taken here is stored in the food itself.
-  const productImage = existing?.productImage ?? (isPhoto(existing?.image) ? undefined : existing?.image);
+  const productImage = existing?.productImage ?? (isPhoto(existing?.image) ? undefined : existing?.image) ?? fromLookup;
 
   async function onPhoto(file: File | undefined) {
     if (photoRef.current) photoRef.current.value = '';

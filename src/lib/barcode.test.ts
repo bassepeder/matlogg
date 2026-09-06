@@ -1,0 +1,50 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { findByBarcode } from './barcode';
+import { db } from './db';
+import type { Food } from './types';
+
+const ean = '7035620030673';
+const saved = (extra: Partial<Food> = {}): Food => ({
+  id: `ean:${ean}`,
+  source: 'openfoodfacts',
+  ean,
+  name: 'Kyllingfilet',
+  per100: { kcal: 111, protein: 24, carbs: 0, fat: 1.6 },
+  updatedAt: 1,
+  ...extra,
+});
+const offPicture = 'https://images.openfoodfacts.org/p.jpg';
+const off = {
+  status: 1,
+  product: {
+    product_name: 'Kyllingfilet',
+    nutriments: { 'energy-kcal_100g': 111, proteins_100g: 24, carbohydrates_100g: 0, fat_100g: 1.6 },
+    image_front_small_url: offPicture,
+  },
+};
+
+describe('findByBarcode', () => {
+  beforeEach(async () => {
+    await db.foods.clear();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(off))),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('fills in the picture of a saved food that has none', async () => {
+    await db.foods.put(saved());
+    const r = await findByBarcode(ean);
+    expect(r.food?.name).toBe('Kyllingfilet');
+    await vi.waitFor(async () => expect((await db.foods.get(`ean:${ean}`))?.image).toBe(offPicture));
+  });
+
+  it('leaves a picture the user removed', async () => {
+    await db.foods.put(saved({ productImage: 'https://images.openfoodfacts.org/old.jpg' }));
+    await findByBarcode(ean);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

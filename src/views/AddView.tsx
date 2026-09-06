@@ -111,6 +111,7 @@ export function AddView({ date, meal, initialQuery }: { date: string; meal: Meal
           name: r.partial?.name,
           brand: r.partial?.brand,
           pkg: r.partial?.packageGrams,
+          image: r.partial?.image,
           notice: 'nonutrition',
         }),
       );
