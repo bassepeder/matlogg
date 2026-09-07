@@ -325,7 +325,7 @@ describe('lookupBarcode', () => {
     expect(r.food?.name).toBe('Grandiosa Pepperoni 500g');
   });
 
-  it('takes the picture from Open Food Facts when VetDuAt has none', async () => {
+  it('takes the picture from Open Food Facts when VetDuAt and Kassalapp have none', async () => {
     const noPicture = { ...vetduatProduct, pakninger: [{ ...vetduatProduct.pakninger[0], harBilde: false }] };
     const fetchMock = vi.fn(async (url: string) => {
       if (url.includes('/api/products/search')) return json({ products: [{ variantIdentityGuid: 'guid-1' }] });
@@ -339,7 +339,6 @@ describe('lookupBarcode', () => {
       name: 'Grandiosa Pepperoni 500g',
       image: 'https://off.test/p.jpg',
     });
-    expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('/kassal/'))).toBe(false);
   });
 
   it('warns about a failing proxy when Open Food Facts answers', async () => {
@@ -553,33 +552,34 @@ describe('Kassalapp', () => {
     expect(r?.food).toMatchObject({ name: 'Tunfisk i Vann 185g Rema 1000', brand: 'REMA 1000', per100: { kcal: 102 } });
   });
 
-  it('is tried last for a barcode', async () => {
+  it('is asked before Open Food Facts', async () => {
     const calls: string[] = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
         calls.push(url);
         if (url.includes('/api/products/search')) return json({ products: [] });
-        if (url.includes('openfoodfacts')) return json({ status: 0 }, 404);
-        return json({ data: { products: [tuna], nutrition } });
-      }),
-    );
-    const r = await lookupBarcode(tuna.ean, 'https://proxy.test');
-    expect(r.food?.source).toBe('kassalapp');
-    expect(calls.at(-1)).toBe('https://proxy.test/kassal/ean/7032069727508');
-  });
-
-  it('gives the picture when Open Food Facts has the nutrition but no picture', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.includes('/api/products/search')) return json({ products: [] });
         if (url.includes('openfoodfacts')) return json({ status: 1, product: offProduct });
         return json({ data: { products: [tuna], nutrition } });
       }),
     );
     const r = await lookupBarcode(tuna.ean, 'https://proxy.test');
-    expect(r.food).toMatchObject({ source: 'openfoodfacts', name: 'Brownies', image: 'https://img.test/t.jpg' });
+    expect(r.food?.source).toBe('kassalapp');
+    expect(calls.some((url) => url.includes('openfoodfacts'))).toBe(false);
+  });
+
+  it('gets the picture from Open Food Facts when it has the nutrition but no picture', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/api/products/search')) return json({ products: [] });
+        if (url.includes('openfoodfacts'))
+          return json({ status: 1, product: { ...offProduct, image_front_small_url: 'https://off.test/p.jpg' } });
+        return json({ data: { products: [{ ...tuna, image: null }], nutrition } });
+      }),
+    );
+    const r = await lookupBarcode(tuna.ean, 'https://proxy.test');
+    expect(r.food).toMatchObject({ source: 'kassalapp', name: tuna.name, image: 'https://off.test/p.jpg' });
   });
 
   it('throws when Open Food Facts is down and there is no Kassalapp', async () => {

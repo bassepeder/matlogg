@@ -532,11 +532,24 @@ export async function lookupBarcode(ean: string, vetduatProxy?: string): Promise
   };
 
   // EPD is the grocery industry's own master data.
-  if (vetduatProxy) {
+  if (proxy) {
     try {
-      const r = await lookupVetduat(ean, vetduatProxy);
-      if (r?.food) return withPicture(withEarlier(r as LookupResult & { food: Food }), fromOff, fromKassal);
+      const r = await lookupVetduat(ean, proxy);
+      if (r?.food) return withPicture(withEarlier(r as Found), fromKassal, fromOff);
       partial = r?.partial;
+    } catch (e) {
+      errors.push((e as Error).message);
+    }
+  }
+
+  // shop data before volunteer data
+  let kassalAnswered = false;
+  if (proxy) {
+    try {
+      const r = await fromKassal();
+      kassalAnswered = r !== undefined;
+      if (r?.food) return withPicture(withEarlier(r as Found), fromOff);
+      if (r?.partial) partial = { ...r.partial, ...stripEmpty(partial) };
     } catch (e) {
       errors.push((e as Error).message);
     }
@@ -545,23 +558,11 @@ export async function lookupBarcode(ean: string, vetduatProxy?: string): Promise
   let offFailed = false;
   try {
     const r = await fromOff();
-    if (r?.food) return withPicture(withEarlier(r as LookupResult & { food: Food }), fromKassal);
+    if (r?.food) return withEarlier(r as Found);
     partial = { ...r?.partial, ...stripEmpty(partial) };
   } catch (e) {
     offFailed = true;
     errors.push((e as Error).message);
-  }
-
-  let kassalAnswered = false;
-  if (vetduatProxy) {
-    try {
-      const r = await fromKassal();
-      kassalAnswered = r !== undefined;
-      if (r?.food) return withEarlier(r as LookupResult & { food: Food });
-      if (r?.partial) partial = { ...r.partial, ...stripEmpty(partial) };
-    } catch (e) {
-      errors.push((e as Error).message);
-    }
   }
 
   if (offFailed && !kassalAnswered && !partial) throw new LookupError(errors.join(' '));
