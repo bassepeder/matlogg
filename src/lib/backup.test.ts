@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { importBackup, parseBackup } from './backup';
 import type { BodyEntry } from './body';
 import { db } from './db';
-import type { Entry, Settings } from './types';
+import type { Entry, Food, Settings } from './types';
 
 const e = (id: number, name: string, createdAt: number): Entry => ({
   id,
@@ -31,6 +31,7 @@ const backup = (entries: Entry[], body: BodyEntry[] = [], settings: Settings[] =
   );
 
 beforeEach(async () => {
+  await db.foods.clear();
   await db.entries.clear();
   await db.body.clear();
   await db.settings.clear();
@@ -86,6 +87,20 @@ describe('restoring a backup', () => {
     await importBackup(b);
     expect(await importBackup(b)).toEqual({ added: 0, skipped: 2, body: 0 });
     expect(await db.entries.count()).toBe(2);
+  });
+
+  it('keeps the newest version of a food', async () => {
+    const food = (id: string, protein: number, updatedAt: number): Food => ({
+      id,
+      source: 'kassalapp',
+      name: id,
+      per100: { kcal: 111, protein, carbs: 0, fat: 2 },
+      updatedAt,
+    });
+    await db.foods.bulkPut([food('fixed', 25, 300), food('stale', 23, 100)]);
+    await importBackup({ ...backup([]), foods: [food('fixed', 23, 100), food('stale', 24, 200), food('new', 22, 50)] });
+    const protein = Object.fromEntries((await db.foods.toArray()).map((f) => [f.id, f.per100.protein]));
+    expect(protein).toEqual({ fixed: 25, stale: 24, new: 22 });
   });
 
   it('merges weigh-ins by day', async () => {

@@ -42,10 +42,10 @@ export function parseBackup(text: string): Backup {
 }
 
 // Entry ids are local counters.
-const sameEntry = (e: Entry) => [e.date, e.meal, e.foodId, e.name, e.grams, e.createdAt].join('|');
+const contentKey = (e: Entry) => [e.date, e.meal, e.foodId, e.name, e.grams, e.createdAt].join('|');
 
-// Importing never overwrites anything already on the device. Entries are matched by content
-// and foods by id. For weigh-ins on the same day, the most recent edit wins.
+// Entries are matched by content and never overwritten. For foods, and for weigh-ins on the
+// same day, the most recent edit wins.
 //
 // Only a restore takes the file's recovery code and share identity. Merging them would send
 // this diary to whoever made the file.
@@ -54,10 +54,16 @@ export async function importBackup(
   trusted = false,
 ): Promise<{ added: number; skipped: number; body: number }> {
   return db.transaction('rw', [db.entries, db.foods, db.settings, db.body], async () => {
-    await db.foods.bulkPut(backup.foods);
-    const have = new Set((await db.entries.toArray()).map(sameEntry));
+    const onDevice = await db.foods.bulkGet(backup.foods.map((f) => f.id));
+    await db.foods.bulkPut(
+      backup.foods.filter((f, i) => {
+        const current = onDevice[i];
+        return !current || (f.updatedAt ?? 0) > (current.updatedAt ?? 0);
+      }),
+    );
+    const have = new Set((await db.entries.toArray()).map(contentKey));
     const hadDiary = have.size > 0;
-    const fresh = backup.entries.filter((e) => !have.has(sameEntry(e)) && have.add(sameEntry(e)));
+    const fresh = backup.entries.filter((e) => !have.has(contentKey(e)) && have.add(contentKey(e)));
     await db.entries.bulkAdd(fresh.map(({ id: _id, ...e }) => e));
     const mine = await db.settings.get('app');
     // A file's settings are only used on a device without a diary.

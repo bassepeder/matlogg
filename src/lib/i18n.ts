@@ -602,8 +602,8 @@ const en = {
   'settings.deleteAllConfirm':
     'Delete all diary entries, foods, recipes and settings on this device? This cannot be undone. Export to a file first if you want to keep anything.',
   'settings.importConfirm':
-    'Import {entries} diary entries and {foods} foods from {date}? They are added to what is already here; entries you already have are skipped. Settings and foods in the file replace the ones here.',
-  'settings.imported': 'File imported: {added} entries added, {skipped} already here.',
+    'Import {entries} diary entries and {foods} foods from {date}? Entries you already have are skipped, and the newest version of each food is kept. The settings in the file are only used if this device has no diary yet.',
+  'settings.imported': 'File imported. New entries: {added}. Already here: {skipped}.',
   'settings.notBackup': 'This is not a Matlogg export file.',
   'mfp.title': 'Moving from MyFitnessPal',
   'mfp.hint':
@@ -1234,8 +1234,8 @@ const nb: Record<MessageKey, string> = {
   'settings.deleteAllConfirm':
     'Slette alle dagbokføringer, matvarer, oppskrifter og innstillinger på denne enheten? Dette kan ikke angres. Eksporter til en fil først hvis du vil beholde noe.',
   'settings.importConfirm':
-    'Importere {entries} dagbokoppføringer og {foods} matvarer fra {date}? De legges til det som allerede er her; oppføringer du allerede har, hoppes over. Innstillinger og matvarer i filen erstatter de som er her.',
-  'settings.imported': 'Filen er importert: {added} oppføringer lagt til, {skipped} fantes allerede.',
+    'Importere {entries} dagbokoppføringer og {foods} matvarer fra {date}? Oppføringer du allerede har, hoppes over, og den nyeste versjonen av hver matvare beholdes. Innstillingene i filen brukes bare hvis denne enheten ikke har noen dagbok ennå.',
+  'settings.imported': 'Filen er importert. Nye oppføringer: {added}. Fantes allerede: {skipped}.',
   'settings.notBackup': 'Dette er ikke en eksportfil fra Matlogg.',
   'mfp.title': 'Bytte fra MyFitnessPal',
   'mfp.hint':
