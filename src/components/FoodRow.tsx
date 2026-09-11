@@ -31,6 +31,11 @@ export function Thumb({ src, name, id }: { src?: string; name?: string; id?: str
   );
 }
 
+export function EditedChip({ food }: { food: Food }) {
+  if (!food.edited || food.source === 'custom' || food.source === 'recipe') return null;
+  return <span className="edited-chip">{t('food.edited')}</span>;
+}
+
 export function FoodRow({
   food,
   sub,
@@ -57,7 +62,12 @@ export function FoodRow({
         {thumb && <Thumb src={food.image} name={food.name} id={food.id} />}
         <span className="row-main">
           <span className="row-title">{food.name}</span>
-          {detail && <span className="row-sub">{detail}</span>}
+          {(detail || food.edited) && (
+            <span className="row-sub with-chip">
+              <span>{detail}</span>
+              <EditedChip food={food} />
+            </span>
+          )}
         </span>
         <span className="row-value">
           {fmtKcal(food.per100.kcal)}

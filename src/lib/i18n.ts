@@ -413,6 +413,7 @@ const en = {
   'food.title': 'Food',
   'food.new': 'New food',
   'food.edit': 'Edit food',
+  'food.edited': 'Edited',
   'food.gone': 'This food no longer exists.',
   'food.notFound':
     'Barcode {ean} wasn’t found. Enter the values from the label (per 100 g) and it will be saved for next time.',
@@ -1042,6 +1043,7 @@ const nb: Record<MessageKey, string> = {
   'food.title': 'Matvare',
   'food.new': 'Ny matvare',
   'food.edit': 'Rediger matvare',
+  'food.edited': 'Endret',
   'food.gone': 'Denne matvaren finnes ikke lenger.',
   'food.notFound':
     'Fant ikke strekkoden {ean}. Legg inn verdiene fra etiketten (per 100 g), så er den lagret til neste gang.',

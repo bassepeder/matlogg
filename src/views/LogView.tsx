@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useLayoutEffect, useState } from 'react';
 
-import { imageCors } from '../components/FoodRow';
+import { EditedChip, imageCors } from '../components/FoodRow';
 import { Icon } from '../components/Icon';
 import { MealPicker, NutrientGrid, TopBar } from '../components/Layout';
 import { mealForTime } from '../lib/dates';
@@ -233,6 +233,7 @@ export function LogView(props: Props) {
               {[current.brand, getLang() === 'en' ? current.altName : null, sourceLabel(current.source)]
                 .filter(Boolean)
                 .join(' · ')}
+              <EditedChip food={current} />
             </p>
           </div>
         </section>
