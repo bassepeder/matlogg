@@ -103,6 +103,25 @@ describe('VetDuAt route', () => {
     expect(res.status).toBe(404);
     expect(res.headers.get('Cache-Control')).toBeNull();
   });
+
+  it('finds a picture by barcode alone, if VetDuAt lists the product', async () => {
+    const vetduatWith = (gtin: string) =>
+      vi.fn(async (url: string) =>
+        url.endsWith('/api/products/search')
+          ? Response.json({ products: [{ gtin, gln: '7080000083435' }] })
+          : new Response('img', { headers: { 'Content-Type': 'image/jpeg' } }),
+      );
+    const listed = vetduatWith('7039010019828');
+    vi.stubGlobal('fetch', listed);
+    const res = await worker.fetch(new Request('https://api.test/api/images/gtin/7039010019828'));
+    expect(await res.text()).toBe('img');
+    expect(listed.mock.calls[1][0]).toBe(
+      'https://vetduatbffapi.tradesolution.no/api/images/medium/7039010019828/7080000083435',
+    );
+
+    vi.stubGlobal('fetch', vetduatWith('7039010013932'));
+    expect((await worker.fetch(new Request('https://api.test/api/images/gtin/7039010019828'))).status).toBe(404);
+  });
 });
 
 describe('kassalapp route', () => {

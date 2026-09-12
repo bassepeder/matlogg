@@ -435,7 +435,15 @@ const KASSAL_NUTRIENTS: Record<string, keyof Nutrients> = {
 // 501 means the worker has no Kassalapp API key.
 const kassalMissing = (e: unknown) => e instanceof LookupError && e.status === 501;
 
-export function parseKassal(ean: string, p: KassalProduct, nutrition = p.nutrition): LookupResult {
+// Kassalapp links VetDuAt pictures by barcode alone, an address VetDuAt has dropped.
+const OLD_VETDUAT_IMAGE = /^https:\/\/api\.vetduat\.no\/api\/images\/\w+\/(\d{8,14})$/;
+
+function kassalImage(image: string | null | undefined, proxyBase: string): string | undefined {
+  const gtin = proxyBase ? image?.match(OLD_VETDUAT_IMAGE)?.[1] : undefined;
+  return gtin ? `${proxyBase}/api/images/gtin/${gtin}` : (image ?? undefined);
+}
+
+export function parseKassal(ean: string, p: KassalProduct, nutrition = p.nutrition, proxyBase = ''): LookupResult {
   const per100: Partial<Nutrients> = {};
   let kj: number | undefined;
   for (const n of nutrition ?? []) {
@@ -453,7 +461,7 @@ export function parseKassal(ean: string, p: KassalProduct, nutrition = p.nutriti
     name,
     brand: p.brand?.trim() || undefined,
     packageGrams: weight && weight > 0 ? toGrams(weight, p.weight_unit ?? 'g') : undefined,
-    image: p.image ?? undefined,
+    image: kassalImage(p.image, proxyBase),
   };
   // Kassalapp lists some products with every value at 0.
   const empty = Object.values(per100).every((v) => !v);
@@ -484,7 +492,7 @@ export async function searchKassal(query: string, base: string, limit = 12): Pro
     if (e instanceof LookupError && e.kind === 'busy') throw new LookupError(t('lookup.kassalBusy'), 'busy');
     throw e;
   }
-  const results = (data.data ?? []).filter((p) => p.ean).map((p) => parseKassal(p.ean!, p));
+  const results = (data.data ?? []).filter((p) => p.ean).map((p) => parseKassal(p.ean!, p, p.nutrition, base));
   return [...results.filter((r) => r.food), ...results.filter((r) => !r.food && r.partial?.name)].slice(0, limit);
 }
 
@@ -506,14 +514,15 @@ export async function lookupKassal(ean: string, base: string): Promise<LookupRes
   const best = [...products].sort(
     (a, b) => (b.brand?.length ?? 0) + (b.name?.length ?? 0) - ((a.brand?.length ?? 0) + (a.name?.length ?? 0)),
   )[0];
-  return parseKassal(ean, best, json.data?.nutrition ?? best.nutrition);
+  return parseKassal(ean, best, json.data?.nutrition ?? best.nutrition, base);
 }
 
-export async function lookupBarcode(ean: string, vetduatProxy?: string): Promise<LookupResult> {
+export async function lookupBarcode(ean: string, proxy?: string): Promise<LookupResult> {
   const errors: string[] = [];
   let partial: LookupResult['partial'];
   // VetDuAt has the best names.
-  const withEarlier = (r: LookupResult & { food: Food }): LookupResult & { food: Food } => {
+  type Found = LookupResult & { food: Food };
+  const withEarlier = (r: Found): Found => {
     if (partial?.name) r.food.name = partial.name;
     if (partial?.brand) r.food.brand = partial.brand;
     r.food.packageGrams ??= partial?.packageGrams;

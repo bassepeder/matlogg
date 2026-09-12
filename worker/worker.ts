@@ -25,6 +25,7 @@ const UPSTREAM = 'https://vetduatbffapi.tradesolution.no';
 const SITE = 'https://vetduat.no';
 
 const IMAGE_TTL = 7 * 24 * 60 * 60;
+const IMAGE_MISS_TTL = 24 * 60 * 60;
 
 // An empty list allows any origin.
 const ALLOW_ORIGINS = ['https://bassepeder.github.io', 'http://localhost:5173', 'http://localhost:4173'];
@@ -722,6 +723,48 @@ function corsHeaders(origin: string): Cors {
 const isImagePath = (path: string) => path.startsWith('/api/images/');
 const VETDUAT_ROUTES = /^(POST \/api\/products\/search|GET \/api\/products\/[\w-]+|GET \/api\/images\/[\w/-]+)$/;
 
+// Kassalapp links VetDuAt pictures by barcode alone, an address VetDuAt has dropped.
+async function imageByGtin(gtin: string, ctx: ExecutionContext | undefined, cors: Cors): Promise<Response> {
+  const cache = edgeCache();
+  const key = new Request(`https://vetduat/gtin-image/${gtin}`);
+  const hit = await cache?.match(key);
+  if (hit)
+    return new Response(hit.body, { status: hit.status, headers: { ...Object.fromEntries(hit.headers), ...cors } });
+
+  let image: Response | null;
+  try {
+    image = await vetduatImage(gtin);
+  } catch {
+    return new Response('Upstream unreachable', { status: 502, headers: cors });
+  }
+  const status = image ? 200 : 404;
+  const body = image ? await image.arrayBuffer() : null;
+  const headers: Record<string, string> = image
+    ? {
+        'Content-Type': image.headers.get('Content-Type') ?? 'image/jpeg',
+        'Cache-Control': `public, max-age=${IMAGE_TTL}, immutable`,
+      }
+    : { 'Cache-Control': `public, max-age=${IMAGE_MISS_TTL}` };
+  if (cache) await cachePut(cache, ctx, key, new Response(body, { status, headers }));
+  return new Response(body, { status, headers: { ...headers, ...cors } });
+}
+
+async function vetduatImage(gtin: string): Promise<Response | null> {
+  const same = (g: unknown) => String(g ?? '').replace(/^0+/, '') === gtin.replace(/^0+/, '');
+  const { products } = await vetduatJson<{ products?: { gtin?: string; gln?: string }[] }>('/api/products/search', {
+    search: gtin,
+    top: 3,
+    skip: 0,
+    count: true,
+  });
+  const listed = products?.find((h) => same(h.gtin));
+  // VetDuAt answers with a placeholder for products without a picture.
+  if (!listed?.gln) return null;
+  const path = `/api/images/medium/${gtin}/${listed.gln}`;
+  const res = await vetduat(new Request(`https://vetduat${path}`), new URL(`https://vetduat${path}`), {});
+  return res.ok ? res : null;
+}
+
 async function vetduat(request: Request, url: URL, cors: Cors): Promise<Response> {
   if (!VETDUAT_ROUTES.test(`${request.method} ${url.pathname}`)) {
     return new Response('Not found', { status: 404, headers: cors });
@@ -777,6 +820,8 @@ export default {
     if (url.pathname === '/label') return readLabel(request, env, cors);
     if (url.pathname.startsWith('/share/')) return share(request, url, env, cors);
     if (url.pathname.startsWith('/inbox/')) return inbox(request, url, env, cors);
+    const gtin = url.pathname.match(/^\/api\/images\/gtin\/(\d{8,14})$/)?.[1];
+    if (gtin) return imageByGtin(gtin, ctx, cors);
     if (url.pathname.startsWith('/api/')) return vetduat(request, url, cors);
     return new Response('Not found', { status: 404, headers: cors });
   },

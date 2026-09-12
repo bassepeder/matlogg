@@ -501,6 +501,11 @@ describe('Kassalapp', () => {
     const r = parseKassal('2', { name: 'Kjøttdeig', brand: 'Xtra', weight: 0, nutrition: [] });
     expect(r.food).toBeUndefined();
     expect(r.partial).toMatchObject({ ean: '2', name: 'Kjøttdeig', brand: 'Xtra', packageGrams: undefined });
+    const old = { ...tuna, image: 'https://api.vetduat.no/api/images/large/7032069727508' };
+    expect(parseKassal(tuna.ean, old, nutrition, 'https://proxy.test').food?.image).toBe(
+      'https://proxy.test/api/images/gtin/7032069727508',
+    );
+    expect(parseKassal(tuna.ean, tuna, nutrition, 'https://proxy.test').food?.image).toBe(tuna.image);
     const zeros = nutrition.map((n) => ({ ...n, amount: 0 }));
     expect(parseKassal('3', { name: 'Havregryn', nutrition: zeros }).food).toBeUndefined();
   });
