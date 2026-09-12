@@ -59,16 +59,7 @@ export function ImportView({ encoded }: { encoded: string }) {
                         {withImages && <Thumb src={ing.image} name={ing.name} id={ing.foodId} />}
                         <span className="row-main">
                           <span className="row-title">{ing.name}</span>
-                          <span className="row-sub">
-                            {[
-                              ing.brand,
-                              ing.unitLabel && ing.quantity != null
-                                ? `${fmt(ing.quantity)} ${portionLabel(ing.unitLabel)} · ${fmt(ing.grams)} g`
-                                : `${fmt(ing.grams)} g`,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </span>
+                          <span className="row-sub">{[ing.brand, quantityLabel(ing)].filter(Boolean).join(' · ')}</span>
                         </span>
                         <span className="row-value">{fmtKcal(scale(ing.per100, ing.grams).kcal)}</span>
                       </div>

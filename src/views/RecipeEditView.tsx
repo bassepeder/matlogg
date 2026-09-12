@@ -182,11 +182,7 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
                     {withImages && <Thumb src={ing.image} name={ing.name} id={ing.foodId} />}
                     <span className="row-main">
                       <span className="row-title">{ing.name}</span>
-                      <span className="row-sub">
-                        {ing.unitLabel && ing.quantity != null
-                          ? `${fmt(ing.quantity)} ${portionLabel(ing.unitLabel)} · ${fmt(ing.grams)} g`
-                          : `${fmt(ing.grams)} g`}
-                      </span>
+                      <span className="row-sub">{quantityLabel(ing)}</span>
                     </span>
                     <span className="row-value">{fmtKcal(scale(ing.per100, ing.grams).kcal)}</span>
                   </button>

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import portionNamesEn from './portion-names.en.json';
+import portionPlurals from './portion-plurals.json';
 
 export type Lang = 'en' | 'nb';
 export type LangSetting = 'auto' | Lang;
@@ -320,6 +321,9 @@ const en = {
   'unit.package': 'package',
   'unit.serving': 'serving',
   'unit.recipe': 'whole recipe',
+  'unit.packages': 'packages',
+  'unit.servings': 'servings',
+  'unit.recipes': 'whole recipes',
   'unit.kcal': 'kcal',
   'unit.protein': 'g protein',
   'unit.kcalPer100': 'kcal/100 g',
@@ -951,6 +955,9 @@ const nb: Record<MessageKey, string> = {
   'unit.package': 'pakke',
   'unit.serving': 'porsjon',
   'unit.recipe': 'hele oppskriften',
+  'unit.packages': 'pakker',
+  'unit.servings': 'porsjoner',
+  'unit.recipes': 'hele oppskrifter',
   'unit.kcal': 'kcal',
   'unit.protein': 'g protein',
   'unit.kcalPer100': 'kcal/100 g',
@@ -1334,6 +1341,7 @@ export function t(key: MessageKey, vars?: Record<string, string | number>): stri
 }
 
 const PORTIONS_EN: Record<string, string> = portionNamesEn;
+const PLURALS: Record<Lang, Record<string, string>> = portionPlurals;
 const BUILT_IN_UNITS: Record<string, MessageKey> = {
   package: 'unit.package',
   serving: 'unit.serving',
@@ -1341,9 +1349,18 @@ const BUILT_IN_UNITS: Record<string, MessageKey> = {
   __kcal: 'unit.kcal',
   __protein: 'unit.protein',
 };
+const BUILT_IN_PLURALS: Record<string, MessageKey> = {
+  package: 'unit.packages',
+  serving: 'unit.servings',
+  recipe: 'unit.recipes',
+};
 
-export function portionLabel(label: string): string {
+// One decimal, as fmt shows it.
+export function portionLabel(label: string, quantity = 1): string {
+  const plural = Math.round(quantity * 10) !== 10;
+  if (plural && BUILT_IN_PLURALS[label]) return t(BUILT_IN_PLURALS[label]);
   if (BUILT_IN_UNITS[label]) return t(BUILT_IN_UNITS[label]);
+  if (plural && PLURALS[lang][label]) return PLURALS[lang][label];
   if (lang === 'en') return PORTIONS_EN[label] ?? label;
   return label;
 }

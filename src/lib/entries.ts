@@ -6,10 +6,15 @@ export function entryTitle(e: Entry): string {
   return e.name || sourceLabel('quick');
 }
 
+export function quantityLabel(a: Pick<Entry, 'unitLabel' | 'quantity' | 'grams'>): string {
+  if (a.unitLabel && a.quantity != null)
+    return `${fmt(a.quantity)} ${portionLabel(a.unitLabel, a.quantity)} · ${fmt(a.grams)} g`;
+  return `${fmt(a.grams)} g`;
+}
+
 export function amountLabel(e: Entry): string {
   if (e.source === 'quick') return e.name ? sourceLabel('quick') : '';
-  if (e.unitLabel && e.quantity != null) return `${fmt(e.quantity)} ${portionLabel(e.unitLabel)} · ${fmt(e.grams)} g`;
-  return `${fmt(e.grams)} g`;
+  return quantityLabel(e);
 }
 
 export function groupEntries(list: Entry[]): (Entry | Entry[])[] {

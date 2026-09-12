@@ -52,6 +52,19 @@ describe('portionLabel', () => {
   it('keeps labels you typed yourself', () => {
     expect(portionLabel('bolle')).toBe('bolle');
   });
+  it('uses the plural for any amount but one', () => {
+    setLangSetting('nb');
+    expect(portionLabel('porsjon', 2)).toBe('porsjoner');
+    expect(portionLabel('plate (liten)', 0.5)).toBe('plater (små)');
+    expect(portionLabel('desiliter', 1.5)).toBe('desiliter');
+    expect(portionLabel('package', 2)).toBe('pakker');
+    expect(portionLabel('porsjon', 0.98)).toBe('porsjon');
+    setLangSetting('en');
+    expect(portionLabel('desiliter', 1.5)).toBe('decilitres');
+    expect(portionLabel('glass', 2)).toBe('glasses');
+    expect(portionLabel('stk', 3)).toBe('pcs');
+    expect(portionLabel('recipe', 0.5)).toBe('whole recipes');
+  });
 });
 
 describe('carbs as rest of calories', () => {
