@@ -193,6 +193,24 @@ describe('searchVetduat', () => {
     expect(vetduatFallbackQuery('1000')).toBeNull();
   });
 
+  it('leaves out catering packs', async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      url.includes('/api/products/search')
+        ? json({
+            products: [
+              { variantIdentityGuid: 'a' },
+              { variantIdentityGuid: 'sack', erStorhusholdningsprodukt: true },
+              { variantIdentityGuid: 'b' },
+            ],
+          })
+        : json(vetduatProduct),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await searchVetduat('havregryn', 'https://proxy.test', 1)).toHaveLength(1);
+    expect(fetchMock.mock.calls.map(([url]) => url).filter((u) => u.includes('sack'))).toEqual([]);
+    expect(await searchVetduat('havregryn', 'https://proxy.test')).toHaveLength(2);
+  });
+
   it('returns an empty list with no proxy', async () => {
     expect(await searchVetduat('x', '')).toEqual([]);
   });

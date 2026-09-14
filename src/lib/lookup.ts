@@ -200,6 +200,7 @@ export async function lookupOpenFoodFacts(ean: string): Promise<LookupResult | n
 
 interface VetduatSearchProduct {
   variantIdentityGuid?: string;
+  erStorhusholdningsprodukt?: boolean;
 }
 
 interface VetduatPackage {
@@ -386,9 +387,10 @@ export async function searchVetduat(query: string, base: string, limit = 8): Pro
     const data = await vetduatJson<{ products?: VetduatSearchProduct[] }>(base, '/api/products/search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ search, top: limit, skip: 0, count: true }),
+      body: JSON.stringify({ search, top: limit * 4, skip: 0, count: true }),
     });
-    return (data?.products ?? []).filter((p) => p.variantIdentityGuid);
+    // skip catering packs (25 kg sacks etc.)
+    return (data?.products ?? []).filter((p) => p.variantIdentityGuid && !p.erStorhusholdningsprodukt).slice(0, limit);
   };
   let products = await find(query);
   const fallback = products.length ? null : vetduatFallbackQuery(query);

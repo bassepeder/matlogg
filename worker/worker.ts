@@ -405,14 +405,13 @@ async function vetduatJson<T>(path: string, body?: unknown): Promise<T> {
 // The search only gives ids.
 async function searchVetduat(query: string, origin: string, limit = 5): Promise<FoundFood[]> {
   try {
-    const hits = await vetduatJson<{ products?: { variantIdentityGuid?: string }[] }>('/api/products/search', {
-      search: query,
-      top: limit,
-      skip: 0,
-      count: true,
-    });
+    const hits = await vetduatJson<{
+      products?: { variantIdentityGuid?: string; erStorhusholdningsprodukt?: boolean }[];
+    }>('/api/products/search', { search: query, top: limit * 4, skip: 0, count: true });
+    // skip catering packs (25 kg sacks etc.)
+    const retail = (hits.products ?? []).filter((hit) => !hit.erStorhusholdningsprodukt).slice(0, limit);
     const found = await Promise.all(
-      (hits.products ?? []).map(async (hit): Promise<FoundFood | null> => {
+      retail.map(async (hit): Promise<FoundFood | null> => {
         if (!hit.variantIdentityGuid) return null;
         const product = await vetduatJson<VetduatProduct>(`/api/products/${hit.variantIdentityGuid}`);
         const pkg = product.pakninger?.find((p) => p.isBasispakning) ?? product.pakninger?.[0];
