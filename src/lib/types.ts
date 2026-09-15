@@ -94,7 +94,9 @@ export interface Food {
   productImage?: string;
   keywords?: string;
   updatedAt?: number;
+  // recipes only, products have `ingredientList`
   ingredients?: Ingredient[];
+  ingredientList?: string;
   servings?: number;
   cookedGrams?: number;
   scanned?: boolean;
@@ -167,6 +169,7 @@ export interface Settings {
   claude?: { token: string; foods?: boolean };
   friends?: Friend[];
   diaryImages?: boolean;
+  searchProcessing?: boolean;
   // Show nutrients that have a goal without opening the rest of the summary.
   pinGoals?: boolean;
   // `saved` is set once the user confirms the recovery code is stored somewhere else.

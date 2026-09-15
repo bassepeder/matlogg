@@ -697,6 +697,20 @@ function AppearancePage({ settings }: { settings: Settings }) {
         />
       </div>
       <div className="settings-row">
+        <label htmlFor="search-processing">
+          {t('settings.searchProcessing')}
+          <small className="muted">{t('settings.searchProcessingHint')}</small>
+        </label>
+        <input
+          id="search-processing"
+          type="checkbox"
+          role="switch"
+          className="switch"
+          checked={!!settings.searchProcessing}
+          onChange={(e) => saveSettings({ searchProcessing: e.currentTarget.checked })}
+        />
+      </div>
+      <div className="settings-row">
         <label htmlFor="food-emoji">
           {t('settings.foodEmoji')}
           <small className="muted">{t('settings.foodEmojiHint')}</small>

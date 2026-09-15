@@ -383,6 +383,9 @@ const en = {
   'log.quantity': 'Quantity',
   'log.unit': 'Unit',
   'log.per100': 'Per 100 g',
+  'log.ingredients': 'Ingredients',
+  'log.ultraBecause': 'Ultra-processed because of {markers}.',
+  'log.notUltra': 'Nothing in the list makes it ultra-processed.',
   'log.delete': 'Delete entry',
   'log.addButton': 'Add {kcal} kcal to {meal}',
 
@@ -418,6 +421,8 @@ const en = {
   'food.new': 'New food',
   'food.edit': 'Edit food',
   'food.edited': 'Edited',
+  'food.ultra': 'Ultra-processed',
+  'food.notUltra': 'Not ultra-processed',
   'food.gone': 'This food no longer exists.',
   'food.notFound':
     'Barcode {ean} wasn’t found. Enter the values from the label (per 100 g) and it will be saved for next time.',
@@ -584,6 +589,9 @@ const en = {
   'settings.integrations': 'Integrations',
   'settings.diaryImages': 'Pictures in the diary',
   'settings.diaryImagesHint': 'Show product pictures next to the foods you have logged.',
+  'settings.searchProcessing': 'Ultra-processed in search results',
+  'settings.searchProcessingHint':
+    'Mark products in search results as ultra-processed or not, from their ingredient list. The product page always shows it.',
   'settings.foodEmoji': 'Emoji for foods without a picture',
   'settings.foodEmojiHint': 'Basic foods like potatoes and chicken have no product picture, so they get an emoji.',
   'settings.meals': 'Meals',
@@ -1016,6 +1024,9 @@ const nb: Record<MessageKey, string> = {
   'log.quantity': 'Antall',
   'log.unit': 'Enhet',
   'log.per100': 'Per 100 g',
+  'log.ingredients': 'Ingredienser',
+  'log.ultraBecause': 'Ultraprosessert på grunn av {markers}.',
+  'log.notUltra': 'Ingenting i listen gjør den ultraprosessert.',
   'log.delete': 'Slett oppføring',
   'log.addButton': 'Legg til {kcal} kcal i {meal}',
 
@@ -1051,6 +1062,8 @@ const nb: Record<MessageKey, string> = {
   'food.new': 'Ny matvare',
   'food.edit': 'Rediger matvare',
   'food.edited': 'Endret',
+  'food.ultra': 'Ultraprosessert',
+  'food.notUltra': 'Renvare',
   'food.gone': 'Denne matvaren finnes ikke lenger.',
   'food.notFound':
     'Fant ikke strekkoden {ean}. Legg inn verdiene fra etiketten (per 100 g), så er den lagret til neste gang.',
@@ -1219,6 +1232,9 @@ const nb: Record<MessageKey, string> = {
   'settings.integrations': 'Integrasjoner',
   'settings.diaryImages': 'Bilder i dagboken',
   'settings.diaryImagesHint': 'Vis produktbilder ved siden av matvarene du har ført.',
+  'settings.searchProcessing': 'Renvare i søkeresultater',
+  'settings.searchProcessingHint':
+    'Merk produkter i søkeresultatene som renvare eller ultraprosessert, ut fra ingredienslisten. Produktsiden viser det alltid.',
   'settings.foodEmoji': 'Emoji for matvarer uten bilde',
   'settings.foodEmojiHint': 'Basisvarer som poteter og kylling har ikke noe produktbilde, så de får en emoji.',
   'settings.meals': 'Måltider',

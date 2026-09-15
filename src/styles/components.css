@@ -264,7 +264,8 @@
   text-overflow: ellipsis;
 }
 
-.edited-chip {
+.edited-chip,
+.processing-chip {
   flex-shrink: 0;
   display: inline-block;
   margin-left: 6px;
@@ -276,6 +277,22 @@
   font-weight: 600;
   line-height: 17px;
   vertical-align: 1px;
+}
+
+.row-sub.with-chip > .edited-chip:first-child,
+.row-sub.with-chip > .processing-chip:first-child {
+  margin-left: 0;
+}
+
+.processing-chip.ultra {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
+.ingredient-list {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .row-value {

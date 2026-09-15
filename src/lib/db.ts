@@ -33,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   id: 'app',
   goals: { kcal: 2000, protein: 130, carbs: 220, fat: 67 },
   diaryImages: true,
+  searchProcessing: true,
 };
 
 export async function getSettings(): Promise<Settings> {

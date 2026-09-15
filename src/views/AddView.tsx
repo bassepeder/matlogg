@@ -101,6 +101,9 @@ export function AddView({ date, meal, initialQuery }: { date: string; meal: Meal
     if (r.food) {
       const existing = await db.foods.get(r.food.id);
       if (!existing) await db.foods.put(r.food);
+      else if (!existing.ingredientList && r.food.ingredientList) {
+        await db.foods.update(existing.id, { ingredientList: r.food.ingredientList });
+      }
       push(logPath(date, meal, r.food.id));
     } else {
       push(

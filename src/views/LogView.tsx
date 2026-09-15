@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useLayoutEffect, useState } from 'react';
 
-import { EditedChip, imageCors } from '../components/FoodRow';
+import { EditedChip, ProcessingChip, imageCors } from '../components/FoodRow';
 import { Icon } from '../components/Icon';
 import { MealPicker, NutrientGrid, TopBar } from '../components/Layout';
 import { mealForTime } from '../lib/dates';
@@ -12,6 +12,7 @@ import { getLang, portionLabel, t } from '../lib/i18n';
 import { isPhoto } from '../lib/image';
 import { getFood } from '../lib/matvaretabellen';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
+import { processing } from '../lib/processing';
 import { recipeEntries } from '../lib/recipe';
 import { backToDiary, push } from '../lib/router';
 import {
@@ -151,8 +152,9 @@ export function LogView(props: Props) {
   const untouched = !!entry && !!opened && qty === opened.qty && unitIdx === opened.unitIdx;
   const quantity = untouched && entry.quantity != null && unit.label !== 'g' ? entry.quantity : parseNum(qty);
   const grams = untouched ? entry.grams : quantity != null && quantity > 0 ? quantity * unit.grams : 0;
-  const amount = scale(current.per100, grams);
+  const nutrients = scale(current.per100, grams);
   const emoji = foodEmoji(current.name, current.id);
+  const verdict = processing(current.ingredientList);
   const date = entry?.date ?? props.date!;
   const canEditFood = current.source !== 'matvaretabellen' && food != null;
 
@@ -234,6 +236,7 @@ export function LogView(props: Props) {
                 .filter(Boolean)
                 .join(' · ')}
               <EditedChip food={current} />
+              <ProcessingChip food={current} />
             </p>
           </div>
         </section>
@@ -282,6 +285,16 @@ export function LogView(props: Props) {
           <h3 className="section-title inline">{t('log.per100')}</h3>
           <NutrientGrid values={per100Values(current)} />
         </section>
+
+        {verdict && (
+          <section className="card">
+            <h3 className="section-title inline">{t('log.ingredients')}</h3>
+            <p className="ingredient-list">{current.ingredientList}</p>
+            <p className="hint">
+              {verdict.ultra ? t('log.ultraBecause', { markers: verdict.markers.join(', ') }) : t('log.notUltra')}
+            </p>
+          </section>
+        )}
 
         {editing && (
           <button className="btn danger-text wide" onClick={remove}>

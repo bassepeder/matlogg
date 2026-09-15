@@ -22,6 +22,7 @@ const off = {
     product_name: 'Kyllingfilet',
     nutriments: { 'energy-kcal_100g': 111, proteins_100g: 24, carbohydrates_100g: 0, fat_100g: 1.6 },
     image_front_small_url: offPicture,
+    ingredients_text: 'Kyllingfilet (98 %), salt',
   },
 };
 
@@ -42,8 +43,17 @@ describe('findByBarcode', () => {
     await vi.waitFor(async () => expect((await db.foods.get(`ean:${ean}`))?.image).toBe(offPicture));
   });
 
-  it('leaves a picture the user removed', async () => {
+  it('fills in the ingredient list but leaves a picture the user removed', async () => {
     await db.foods.put(saved({ productImage: 'https://images.openfoodfacts.org/old.jpg' }));
+    await findByBarcode(ean);
+    await vi.waitFor(async () =>
+      expect((await db.foods.get(`ean:${ean}`))?.ingredientList).toBe('Kyllingfilet (98 %), salt'),
+    );
+    expect((await db.foods.get(`ean:${ean}`))?.image).toBeUndefined();
+  });
+
+  it('looks nothing up when nothing is missing', async () => {
+    await db.foods.put(saved({ image: offPicture, ingredientList: 'Kyllingfilet, salt' }));
     await findByBarcode(ean);
     expect(fetch).not.toHaveBeenCalled();
   });

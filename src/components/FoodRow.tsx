@@ -1,7 +1,9 @@
 import { foodEmoji } from '../lib/foodEmoji';
+import { useSettings } from '../lib/hooks';
 import { getLang, t } from '../lib/i18n';
 import { isPhoto } from '../lib/image';
 import { fmtKcal } from '../lib/nutrition';
+import { processing } from '../lib/processing';
 import { sourceLabel, type Food } from '../lib/types';
 
 // An opaque response counts as several MB against the storage quota.
@@ -36,6 +38,16 @@ export function EditedChip({ food }: { food: Food }) {
   return <span className="edited-chip">{t('food.edited')}</span>;
 }
 
+export function ProcessingChip({ food }: { food: Food }) {
+  const verdict = processing(food.ingredientList);
+  if (!verdict) return null;
+  return (
+    <span className={verdict.ultra ? 'processing-chip ultra' : 'processing-chip'}>
+      {t(verdict.ultra ? 'food.ultra' : 'food.notUltra')}
+    </span>
+  );
+}
+
 export function FoodRow({
   food,
   sub,
@@ -47,6 +59,7 @@ export function FoodRow({
   thumb?: boolean;
   onClick: () => void;
 }) {
+  const verdict = useSettings().searchProcessing && !!food.ingredientList;
   const detail =
     sub ??
     [
@@ -62,10 +75,11 @@ export function FoodRow({
         {thumb && <Thumb src={food.image} name={food.name} id={food.id} />}
         <span className="row-main">
           <span className="row-title">{food.name}</span>
-          {(detail || food.edited) && (
+          {(detail || food.edited || verdict) && (
             <span className="row-sub with-chip">
-              <span>{detail}</span>
+              {detail && <span>{detail}</span>}
               <EditedChip food={food} />
+              {verdict && <ProcessingChip food={food} />}
             </span>
           )}
         </span>

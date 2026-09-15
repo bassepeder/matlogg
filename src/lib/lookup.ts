@@ -4,7 +4,14 @@ import type { Food, Nutrients, Portion } from './types';
 
 export interface LookupResult {
   food?: Food;
-  partial?: { ean?: string; name?: string; brand?: string; packageGrams?: number; image?: string };
+  partial?: {
+    ean?: string;
+    name?: string;
+    brand?: string;
+    packageGrams?: number;
+    image?: string;
+    ingredientList?: string;
+  };
   warnings?: string[];
 }
 
@@ -47,6 +54,23 @@ function hasNutrition(n: Partial<Nutrients>): n is Nutrients {
   return n.kcal != null && (n.protein != null || n.carbs != null || n.fat != null);
 }
 
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
+// Kassalapp sends HTML entities and <b> around allergens, and Open Food Facts marks them with _.
+function ingredientText(v: string | null | undefined): string | undefined {
+  const plain = v
+    ?.replace(/<[^>]*>/g, '')
+    .replace(/&(#x?[\da-f]+|[a-z]+);/gi, (m, e: string) =>
+      e[0] === '#'
+        ? String.fromCodePoint(Number(e[1].toLowerCase() === 'x' ? `0${e.slice(1)}` : e.slice(1)))
+        : (ENTITIES[e.toLowerCase()] ?? m),
+    )
+    .replace(/_/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return plain || undefined;
+}
+
 function complete(n: Partial<Nutrients>): Nutrients {
   const out: Nutrients = { kcal: n.kcal ?? 0, protein: n.protein ?? 0, carbs: n.carbs ?? 0, fat: n.fat ?? 0 };
   for (const k of OPTIONAL_NUTRIENTS) if (n[k] != null) out[k] = n[k];
@@ -66,6 +90,9 @@ interface OffProduct {
   serving_quantity?: number | string;
   serving_size?: string;
   image_front_small_url?: string;
+  ingredients_text?: string;
+  ingredients_text_nb?: string;
+  ingredients_text_no?: string;
 }
 
 export function parseOpenFoodFacts(ean: string, p: OffProduct): LookupResult {
@@ -94,6 +121,7 @@ export function parseOpenFoodFacts(ean: string, p: OffProduct): LookupResult {
     brand: offBrand(p.brands),
     packageGrams: toGrams(p.product_quantity, p.product_quantity_unit ?? 'g'),
     image: p.image_front_small_url,
+    ingredientList: ingredientText(p.ingredients_text_nb || p.ingredients_text_no || p.ingredients_text),
   };
   if (!hasNutrition(per100) || !name) return { partial };
 
@@ -114,6 +142,7 @@ export function parseOpenFoodFacts(ean: string, p: OffProduct): LookupResult {
       portions,
       packageGrams: partial.packageGrams,
       image: partial.image,
+      ingredientList: partial.ingredientList,
       updatedAt: Date.now(),
     },
   };
@@ -132,6 +161,9 @@ const OFF_FIELDS = [
   'serving_quantity',
   'serving_size',
   'image_front_small_url',
+  'ingredients_text',
+  'ingredients_text_nb',
+  'ingredients_text_no',
 ].join(',');
 
 const SEARCH_WORD = /[^\p{L}\p{N}]+/u;
@@ -212,6 +244,7 @@ interface VetduatPackage {
   mengdetypeenhet?: string;
   harBilde?: boolean;
   deklarasjonListe?: string[];
+  ingredienser?: string;
   isBasispakning?: boolean;
 }
 
@@ -285,6 +318,7 @@ export function parseVetduatProduct(product: VetduatProduct, proxyBase: string, 
     brand,
     packageGrams: vetduatGrams(pkg?.mengde, pkg?.mengdetypeenhet),
     image,
+    ingredientList: ingredientText(pkg?.ingredienser),
   };
   if (!hasNutrition(nutrition) || !name || !ean) return { partial };
   return {
@@ -298,6 +332,7 @@ export function parseVetduatProduct(product: VetduatProduct, proxyBase: string, 
       per100: complete(nutrition),
       packageGrams: partial.packageGrams,
       image,
+      ingredientList: partial.ingredientList,
       updatedAt: Date.now(),
     },
   };
@@ -420,6 +455,7 @@ interface KassalProduct {
   image?: string | null;
   weight?: number | null;
   weight_unit?: string | null;
+  ingredients?: string | null;
   nutrition?: { code: string; amount: number }[] | null;
 }
 
@@ -457,13 +493,13 @@ export function parseKassal(ean: string, p: KassalProduct, nutrition = p.nutriti
   if (per100.kcal == null && kj != null) per100.kcal = Math.round(kj / 4.184);
 
   const name = p.name?.trim() || undefined;
-  const weight = num(p.weight);
   const partial = {
     ean,
     name,
     brand: p.brand?.trim() || undefined,
-    packageGrams: weight && weight > 0 ? toGrams(weight, p.weight_unit ?? 'g') : undefined,
+    packageGrams: toGrams(p.weight, p.weight_unit),
     image: kassalImage(p.image, proxyBase),
+    ingredientList: ingredientText(p.ingredients),
   };
   // Kassalapp lists some products with every value at 0.
   const empty = Object.values(per100).every((v) => !v);
@@ -479,6 +515,7 @@ export function parseKassal(ean: string, p: KassalProduct, nutrition = p.nutriti
       per100: complete(per100),
       packageGrams: partial.packageGrams,
       image: partial.image,
+      ingredientList: partial.ingredientList,
       updatedAt: Date.now(),
     },
   };
@@ -529,6 +566,7 @@ export async function lookupBarcode(ean: string, proxy?: string): Promise<Lookup
     if (partial?.brand) r.food.brand = partial.brand;
     r.food.packageGrams ??= partial?.packageGrams;
     r.food.image ??= partial?.image;
+    r.food.ingredientList ??= partial?.ingredientList;
     return { ...r, warnings: errors };
   };
   type Source = () => Promise<LookupResult | null | undefined>;

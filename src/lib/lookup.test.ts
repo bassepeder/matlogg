@@ -95,6 +95,11 @@ describe('parseOpenFoodFacts', () => {
     expect(food?.per100.fiber).toBeUndefined();
   });
 
+  it('keeps the ingredient list without allergen marks', () => {
+    const { food } = parseOpenFoodFacts('1', { ...offProduct, ingredients_text: 'Hvetemel, _melk_, sukker' });
+    expect(food?.ingredientList).toBe('Hvetemel, melk, sukker');
+  });
+
   it('prefers the Norwegian product name', () => {
     const { food } = parseOpenFoodFacts('1', { ...offProduct, product_name_nb: 'Brownies med sjokolade' });
     expect(food?.name).toBe('Brownies med sjokolade');
@@ -526,6 +531,13 @@ describe('Kassalapp', () => {
     expect(parseKassal(tuna.ean, tuna, nutrition, 'https://proxy.test').food?.image).toBe(tuna.image);
     const zeros = nutrition.map((n) => ({ ...n, amount: 0 }));
     expect(parseKassal('3', { name: 'Havregryn', nutrition: zeros }).food).toBeUndefined();
+  });
+
+  it('turns the HTML in Kassalapp ingredient lists into plain text', () => {
+    const ingredients = 'Kremfl&#248;te, <b>hvetemel</b>, bringeb&#230;raroma &amp; salt';
+    expect(parseKassal(tuna.ean, { ...tuna, ingredients }).food?.ingredientList).toBe(
+      'Kremfløte, hvetemel, bringebæraroma & salt',
+    );
   });
 
   it('puts complete hits first', async () => {
