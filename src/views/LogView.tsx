@@ -1,15 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 
 import { EditedChip, ProcessingChip, imageCors } from '../components/FoodRow';
 import { Icon } from '../components/Icon';
 import { MealPicker, NutrientGrid, TopBar } from '../components/Layout';
+import { fillMissing } from '../lib/barcode';
 import { mealForTime } from '../lib/dates';
 import { db } from '../lib/db';
 import { foodEmoji } from '../lib/foodEmoji';
 import { useMeals } from '../lib/hooks';
 import { getLang, portionLabel, t } from '../lib/i18n';
 import { isPhoto } from '../lib/image';
+import { apiUrl } from '../lib/lookup';
 import { getFood } from '../lib/matvaretabellen';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
 import { processing } from '../lib/processing';
@@ -63,6 +65,9 @@ interface Props {
   preset?: { n?: number; u?: string };
 }
 
+// Once per session. Some products have no ingredient list anywhere.
+const lookedUp = new Set<string>();
+
 export function LogView(props: Props) {
   const editing = props.entryId != null;
   const loaded = useLiveQuery(
@@ -72,7 +77,7 @@ export function LogView(props: Props) {
   const entry = loaded?.entry;
   const foodId = props.foodId ?? entry?.foodId;
 
-  // A scan can fill in the picture after this opens.
+  // The picture and ingredient list can be filled in after this opens.
   const food = useLiveQuery<Food | null | undefined>(
     () =>
       !foodId || foodId === 'quick'
@@ -85,6 +90,12 @@ export function LogView(props: Props) {
   );
 
   const current: Food | undefined = food ?? (entry ? foodFromEntry(entry) : undefined);
+
+  useEffect(() => {
+    if (!food?.ean || food.ingredientList || food.source === 'custom' || lookedUp.has(food.id)) return;
+    lookedUp.add(food.id);
+    void fillMissing(food, apiUrl());
+  }, [food]);
   const units = current ? unitsFor(current) : [];
 
   const [qty, setQty] = useState('');

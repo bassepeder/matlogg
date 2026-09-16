@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { findByBarcode } from './barcode';
+import { fillMissing, findByBarcode } from './barcode';
 import { db } from './db';
 import type { Food } from './types';
 
@@ -50,6 +50,13 @@ describe('findByBarcode', () => {
       expect((await db.foods.get(`ean:${ean}`))?.ingredientList).toBe('Kyllingfilet (98 %), salt'),
     );
     expect((await db.foods.get(`ean:${ean}`))?.image).toBeUndefined();
+  });
+
+  it('fills in the ingredient list of a product opened from the diary', async () => {
+    const food = saved({ image: offPicture });
+    await db.foods.put(food);
+    await fillMissing(food);
+    expect((await db.foods.get(food.id))?.ingredientList).toBe('Kyllingfilet (98 %), salt');
   });
 
   it('looks nothing up when nothing is missing', async () => {
