@@ -59,6 +59,13 @@ describe('findByBarcode', () => {
     expect((await db.foods.get(food.id))?.ingredientList).toBe('Kyllingfilet (98 %), salt');
   });
 
+  it('fills in the picture of a product that already has its ingredient list', async () => {
+    const food = saved({ ingredientList: 'Kyllingfilet, salt' });
+    await db.foods.put(food);
+    await fillMissing(food);
+    expect(await db.foods.get(food.id)).toMatchObject({ image: offPicture, ingredientList: 'Kyllingfilet, salt' });
+  });
+
   it('looks nothing up when nothing is missing', async () => {
     await db.foods.put(saved({ image: offPicture, ingredientList: 'Kyllingfilet, salt' }));
     await findByBarcode(ean);

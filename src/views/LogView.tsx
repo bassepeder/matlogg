@@ -65,7 +65,7 @@ interface Props {
   preset?: { n?: number; u?: string };
 }
 
-// Once per session. Some products have no ingredient list anywhere.
+// Some products have no picture or ingredient list anywhere.
 const lookedUp = new Set<string>();
 
 export function LogView(props: Props) {
@@ -92,7 +92,7 @@ export function LogView(props: Props) {
   const current: Food | undefined = food ?? (entry ? foodFromEntry(entry) : undefined);
 
   useEffect(() => {
-    if (!food?.ean || food.ingredientList || food.source === 'custom' || lookedUp.has(food.id)) return;
+    if (!food?.ean || food.source === 'custom' || lookedUp.has(food.id)) return;
     lookedUp.add(food.id);
     void fillMissing(food, apiUrl());
   }, [food]);
