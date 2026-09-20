@@ -589,9 +589,9 @@ const en = {
   'settings.integrations': 'Integrations',
   'settings.diaryImages': 'Pictures in the diary',
   'settings.diaryImagesHint': 'Show product pictures next to the foods you have logged.',
-  'settings.searchProcessing': 'Ultra-processed in search results',
+  'settings.searchProcessing': 'Ultra-processed in lists',
   'settings.searchProcessingHint':
-    'Mark products in search results as ultra-processed or not, from their ingredient list. The product page always shows it.',
+    'Mark products in search results and under Foods as ultra-processed or not, from their ingredient list. The product page always shows it.',
   'settings.foodEmoji': 'Emoji for foods without a picture',
   'settings.foodEmojiHint': 'Basic foods like potatoes and chicken have no product picture, so they get an emoji.',
   'settings.meals': 'Meals',
@@ -1232,9 +1232,9 @@ const nb: Record<MessageKey, string> = {
   'settings.integrations': 'Integrasjoner',
   'settings.diaryImages': 'Bilder i dagboken',
   'settings.diaryImagesHint': 'Vis produktbilder ved siden av matvarene du har ført.',
-  'settings.searchProcessing': 'Renvare i søkeresultater',
+  'settings.searchProcessing': 'Renvare i lister',
   'settings.searchProcessingHint':
-    'Merk produkter i søkeresultatene som renvare eller ultraprosessert, ut fra ingredienslisten. Produktsiden viser det alltid.',
+    'Merk produkter i søkeresultater og under Matvarer som renvare eller ultraprosessert, ut fra ingredienslisten. Produktsiden viser det alltid.',
   'settings.foodEmoji': 'Emoji for matvarer uten bilde',
   'settings.foodEmojiHint': 'Basisvarer som poteter og kylling har ikke noe produktbilde, så de får en emoji.',
   'settings.meals': 'Måltider',
