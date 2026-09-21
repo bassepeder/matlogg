@@ -156,7 +156,7 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
 
   async function save() {
     const f = form!;
-    if (existing && !picked && sameForm(f, formFromFood(existing))) return back('/foods');
+    if (existing && image === existing.image && sameForm(f, formFromFood(existing))) return back('/foods');
     const name = f.name.trim();
     const kcal = parseNum(f.kcal) ?? (estimate > 0 ? estimate : undefined);
     if (!name) return setError(t('food.errName'));
