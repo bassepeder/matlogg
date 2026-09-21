@@ -301,6 +301,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.row-value.with-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.row-value.with-chip .processing-chip {
+  margin-left: 0;
+}
+
 .row-value small {
   font-weight: 400;
   font-size: 12px;

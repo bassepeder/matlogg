@@ -75,17 +75,19 @@ export function FoodRow({
         {thumb && <Thumb src={food.image} name={food.name} id={food.id} />}
         <span className="row-main">
           <span className="row-title">{food.name}</span>
-          {(detail || food.edited || verdict) && (
+          {(detail || food.edited) && (
             <span className="row-sub with-chip">
               {detail && <span>{detail}</span>}
               <EditedChip food={food} />
-              {verdict && <ProcessingChip food={food} />}
             </span>
           )}
         </span>
-        <span className="row-value">
-          {fmtKcal(food.per100.kcal)}
-          <small> {t('unit.kcalPer100')}</small>
+        <span className={verdict ? 'row-value with-chip' : 'row-value'}>
+          <span>
+            {fmtKcal(food.per100.kcal)}
+            <small> {t('unit.kcalPer100')}</small>
+          </span>
+          {verdict && <ProcessingChip food={food} />}
         </span>
       </button>
     </li>
