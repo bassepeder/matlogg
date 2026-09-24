@@ -90,9 +90,21 @@ interface OffProduct {
   serving_quantity?: number | string;
   serving_size?: string;
   image_front_small_url?: string;
+  lang?: string;
+  images?: { selected?: { front?: Record<string, { rev?: number | string }> } };
   ingredients_text?: string;
   ingredients_text_nb?: string;
   ingredients_text_no?: string;
+}
+
+// search sometimes leaves out image_front_small_url
+function openFoodFactsFrontImage(code: string, p: OffProduct): string | undefined {
+  const front = p.images?.selected?.front ?? {};
+  const lang = [p.lang, 'nb', 'no', 'en'].find((l) => l && front[l]) ?? Object.keys(front)[0];
+  const rev = lang ? front[lang]?.rev : undefined;
+  if (!lang || rev == null) return undefined;
+  const folder = code.length > 8 ? code.padStart(13, '0').replace(/^(\d{3})(\d{3})(\d{3})(\d+)$/, '$1/$2/$3/$4') : code;
+  return `https://images.openfoodfacts.org/images/products/${folder}/front_${lang}.${rev}.200.jpg`;
 }
 
 export function parseOpenFoodFacts(ean: string, p: OffProduct): LookupResult {
@@ -119,8 +131,8 @@ export function parseOpenFoodFacts(ean: string, p: OffProduct): LookupResult {
     ean,
     name,
     brand: offBrand(p.brands),
-    packageGrams: toGrams(p.product_quantity, p.product_quantity_unit ?? 'g'),
-    image: p.image_front_small_url,
+    packageGrams: toGrams(p.product_quantity, p.product_quantity_unit),
+    image: p.image_front_small_url ?? openFoodFactsFrontImage(ean, p),
     ingredientList: ingredientText(p.ingredients_text_nb || p.ingredients_text_no || p.ingredients_text),
   };
   if (!hasNutrition(per100) || !name) return { partial };
@@ -161,6 +173,8 @@ const OFF_FIELDS = [
   'serving_quantity',
   'serving_size',
   'image_front_small_url',
+  'lang',
+  'images',
   'ingredients_text',
   'ingredients_text_nb',
   'ingredients_text_no',

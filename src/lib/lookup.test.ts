@@ -100,6 +100,17 @@ describe('parseOpenFoodFacts', () => {
     expect(food?.ingredientList).toBe('Hvetemel, melk, sukker');
   });
 
+  it('builds the picture address when search leaves it out', () => {
+    const images = { selected: { front: { en: { rev: 7 } } } };
+    const p = { ...offProduct, image_front_small_url: undefined, lang: 'hu', images };
+    expect(parseOpenFoodFacts('5998200749667', p).food?.image).toBe(
+      'https://images.openfoodfacts.org/images/products/599/820/074/9667/front_en.7.200.jpg',
+    );
+    expect(parseOpenFoodFacts('20465384', p).food?.image).toBe(
+      'https://images.openfoodfacts.org/images/products/20465384/front_en.7.200.jpg',
+    );
+  });
+
   it('prefers the Norwegian product name', () => {
     const { food } = parseOpenFoodFacts('1', { ...offProduct, product_name_nb: 'Brownies med sjokolade' });
     expect(food?.name).toBe('Brownies med sjokolade');
