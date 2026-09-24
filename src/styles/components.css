@@ -246,6 +246,10 @@
   overflow: hidden;
 }
 
+.row:has(.row-value.with-chip) .row-title {
+  -webkit-line-clamp: 3;
+}
+
 .row-sub {
   font-size: 13px;
   color: var(--muted);
