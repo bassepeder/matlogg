@@ -124,7 +124,7 @@ export function LogView(props: Props) {
     } else if (props.preset?.n != null && pick(props.preset.u) >= 0) {
       setUnitIdx(pick(props.preset.u));
       setQty(toInput(props.preset.n));
-    } else if (units.length > 1 && units[1].label !== 'package') {
+    } else if (units.length > 1 && units[1].label !== 'package' && !isNutrientUnit(units[1].label)) {
       setUnitIdx(1);
       setQty('1');
     } else {
