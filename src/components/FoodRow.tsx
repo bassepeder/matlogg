@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { foodEmoji } from '../lib/foodEmoji';
 import { useSettings } from '../lib/hooks';
 import { getLang, t } from '../lib/i18n';
@@ -5,28 +7,33 @@ import { isPhoto } from '../lib/image';
 import { fmtKcal } from '../lib/nutrition';
 import { processing } from '../lib/processing';
 import { sourceLabel, type Food } from '../lib/types';
+import { Icon } from './Icon';
 
 // An opaque response counts as several MB against the storage quota.
 export function imageCors(src?: string): 'anonymous' | undefined {
   return src?.includes('/api/images/') ? 'anonymous' : undefined;
 }
 
-// A food without a picture gets an emoji when `name` is passed.
+// Without `name`, a missing picture gets a plain mark.
 export function Thumb({ src, name, id }: { src?: string; name?: string; id?: string }) {
+  const [broken, setBroken] = useState<string>();
+  const picture = src && src !== broken ? src : undefined;
   const emoji = !src && name ? foodEmoji(name, id) : undefined;
+  const missing = !picture && !emoji && (!!src || !!id?.startsWith('ean:'));
   return (
-    <span className={emoji ? 'thumb emoji' : 'thumb'}>
+    <span className={emoji ? 'thumb emoji' : missing ? 'thumb missing' : 'thumb'}>
       {emoji}
-      {src && (
+      {missing && <Icon name="picture" size={20} />}
+      {picture && (
         <img
-          src={src}
+          src={picture}
           className={isPhoto(src) ? 'photo' : undefined}
           crossOrigin={imageCors(src)}
           alt=""
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          onError={(e) => (e.currentTarget.style.display = 'none')}
+          onError={() => setBroken(src)}
         />
       )}
     </span>
