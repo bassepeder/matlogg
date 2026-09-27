@@ -89,7 +89,9 @@ export function LogView(props: Props) {
     [foodId],
   );
 
-  const current: Food | undefined = food ?? (entry ? foodFromEntry(entry) : undefined);
+  const current: Food | undefined = entry
+    ? { ...(food ?? foodFromEntry(entry)), name: entry.name, brand: entry.brand, per100: entry.per100 }
+    : (food ?? undefined);
 
   useEffect(() => {
     if (!food?.ean || food.source === 'custom' || lookedUp.has(food.id)) return;
