@@ -471,7 +471,11 @@ interface KassalProduct {
   weight_unit?: string | null;
   ingredients?: string | null;
   nutrition?: { code: string; amount: number }[] | null;
+  store?: { name?: string } | null;
 }
+
+// catering packs have no shop and weigh 2 kg or more
+const isCatering = (p: KassalProduct) => !p.store && (toGrams(p.weight, p.weight_unit) ?? 0) >= 2000;
 
 const KASSAL_NUTRIENTS: Record<string, keyof Nutrients> = {
   energi_kcal: 'kcal',
@@ -545,7 +549,9 @@ export async function searchKassal(query: string, base: string, limit = 12): Pro
     if (e instanceof LookupError && e.kind === 'busy') throw new LookupError(t('lookup.kassalBusy'), 'busy');
     throw e;
   }
-  const results = (data.data ?? []).filter((p) => p.ean).map((p) => parseKassal(p.ean!, p, p.nutrition, base));
+  const results = (data.data ?? [])
+    .filter((p) => p.ean && !isCatering(p))
+    .map((p) => parseKassal(p.ean!, p, p.nutrition, base));
   return [...results.filter((r) => r.food), ...results.filter((r) => !r.food && r.partial?.name)].slice(0, limit);
 }
 

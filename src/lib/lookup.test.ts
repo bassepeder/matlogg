@@ -561,6 +561,32 @@ describe('Kassalapp', () => {
     expect(results.map((r) => r.food?.name ?? r.partial?.name)).toEqual(['Tunfisk i Vann 185g Rema 1000', 'No data']);
   });
 
+  it('leaves out catering packs no shop sells', async () => {
+    const sack = {
+      ...tuna,
+      name: 'Havregryn Lettkokt Sekk 25kg',
+      ean: '1',
+      weight: 25,
+      weight_unit: 'kg',
+      store: null,
+    };
+    const tub = { ...tuna, name: 'Cottage Cheese 2,5kg Tine', ean: '2', weight: 2.5, weight_unit: 'kg' };
+    const bag = {
+      ...tuna,
+      name: 'Poteter 10kg',
+      ean: '3',
+      weight: 10,
+      weight_unit: 'kg',
+      store: { name: 'Rema 1000' },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ data: [tuna, sack, tub, bag] })),
+    );
+    const names = (await searchKassal('x', 'https://proxy.test')).map((r) => r.food?.name);
+    expect(names).toEqual(['Tunfisk i Vann 185g Rema 1000', 'Poteter 10kg']);
+  });
+
   it('returns nothing when the worker has no key', async () => {
     vi.stubGlobal(
       'fetch',
