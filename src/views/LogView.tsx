@@ -101,6 +101,7 @@ export function LogView(props: Props) {
   const units = current ? unitsFor(current) : [];
 
   const [qty, setQty] = useState('');
+  const [brokenImage, setBrokenImage] = useState<string>();
   const [unitIdx, setUnitIdx] = useState(0);
   const meals = useMeals();
   const [meal, setMeal] = useState<MealId>(props.meal ?? mealForTime(new Date(), meals));
@@ -228,17 +229,22 @@ export function LogView(props: Props) {
       />
       <main className="page with-action">
         <section className="food-head">
-          {current.image ? (
+          {current.image && current.image !== brokenImage ? (
             <img
               src={current.image}
               crossOrigin={imageCors(current.image)}
               alt=""
               className={isPhoto(current.image) ? 'food-image photo' : 'food-image'}
+              onError={() => setBrokenImage(current.image)}
             />
+          ) : !current.image && emoji ? (
+            <span className="food-image emoji" aria-hidden="true">
+              {emoji}
+            </span>
           ) : (
-            emoji && (
-              <span className="food-image emoji" aria-hidden="true">
-                {emoji}
+            (current.image || current.ean) && (
+              <span className="food-image missing" aria-hidden="true">
+                <Icon name="picture" size={30} />
               </span>
             )
           )}

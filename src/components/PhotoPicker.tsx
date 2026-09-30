@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import { t } from '../lib/i18n';
 import { isPhoto, photoDataUrl } from '../lib/image';
@@ -19,6 +19,8 @@ export function PhotoPicker({
   children: ReactNode;
 }) {
   const camera = useRef<HTMLInputElement>(null);
+  const [broken, setBroken] = useState<string>();
+  const shown = image && image !== broken ? image : undefined;
   const gallery = useRef<HTMLInputElement>(null);
 
   async function onFile(e: { currentTarget: HTMLInputElement }) {
@@ -38,12 +40,18 @@ export function PhotoPicker({
       <div className="recipe-head">
         <button
           type="button"
-          className={`recipe-photo${image ? ' has' : ''}${image && !isPhoto(image) ? ' product' : ''}`}
+          className={`recipe-photo${shown ? ' has' : ''}${shown && !isPhoto(shown) ? ' product' : ''}`}
           onClick={() => camera.current?.click()}
           aria-label={t('recipe.takePhoto')}
         >
-          {image ? (
-            <img src={image} crossOrigin={imageCors(image)} alt="" referrerPolicy="no-referrer" />
+          {shown ? (
+            <img
+              src={shown}
+              crossOrigin={imageCors(shown)}
+              alt=""
+              referrerPolicy="no-referrer"
+              onError={() => setBroken(shown)}
+            />
           ) : (
             <Icon name="camera" size={26} />
           )}
