@@ -261,6 +261,7 @@ const en = {
   'common.save': 'Save',
   'common.close': 'Close',
   'common.cancel': 'Cancel',
+  'common.discard': 'Discard your changes?',
 
   'day.today': 'Today',
   'day.yesterday': 'Yesterday',
@@ -903,6 +904,7 @@ const nb: Record<MessageKey, string> = {
   'common.save': 'Lagre',
   'common.close': 'Lukk',
   'common.cancel': 'Avbryt',
+  'common.discard': 'Forkaste endringene?',
 
   'day.today': 'I dag',
   'day.yesterday': 'I går',

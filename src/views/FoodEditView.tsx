@@ -10,8 +10,8 @@ import { t, type MessageKey } from '../lib/i18n';
 import { isPhoto } from '../lib/image';
 import { readLabel } from '../lib/label';
 import { apiUrl } from '../lib/lookup';
-import { kcalFromMacros, parseNum, toInput } from '../lib/nutrition';
-import { back, replace } from '../lib/router';
+import { kcalFromMacros, OPTIONAL_NUTRIENTS, parseNum, toInput } from '../lib/nutrition';
+import { back, replace, useConfirmLeave } from '../lib/router';
 import { shareFood } from '../lib/share';
 import type { Food, Nutrients } from '../lib/types';
 import { logPath } from './AddView';
@@ -98,6 +98,13 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
   const image = picked ? picked.image : (existing?.image ?? fromLookup);
   // A product picture is a URL, while a photo taken here is stored in the food itself.
   const productImage = existing?.productImage ?? (isPhoto(existing?.image) ? undefined : existing?.image) ?? fromLookup;
+  const initialForm = useRef<Form | null>(null);
+  if (form && !initialForm.current) initialForm.current = form;
+  const changed =
+    !!form &&
+    !!initialForm.current &&
+    (!sameForm(form, initialForm.current) || image !== (existing?.image ?? fromLookup));
+  const release = useConfirmLeave(changed, t('common.discard'));
 
   async function onPhoto(file: File | undefined) {
     if (photoRef.current) photoRef.current.value = '';
@@ -212,6 +219,7 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
     };
     await db.foods.put(food);
 
+    release();
     if (!existing && date && meal) replace(logPath(date, meal, food.id));
     else back('/foods');
   }
@@ -223,6 +231,7 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
   async function remove() {
     if (!existing || !confirm(t('food.confirmDelete', { name: existing.name }))) return;
     await db.foods.delete(existing.id);
+    release();
     back('/foods');
   }
 

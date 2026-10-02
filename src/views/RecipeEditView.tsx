@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Thumb } from '../components/FoodRow';
 import { Icon } from '../components/Icon';
@@ -12,7 +12,7 @@ import { hasPicture } from '../lib/foodEmoji';
 import { portionLabel, t } from '../lib/i18n';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
 import { buildRecipeFood, rawWeight, recipeTotals, recipeWeight } from '../lib/recipe';
-import { back, replace } from '../lib/router';
+import { back, replace, useConfirmLeave } from '../lib/router';
 import { shareFood } from '../lib/share';
 import type { Ingredient, Nutrients } from '../lib/types';
 import { logPath } from './AddView';
@@ -66,6 +66,11 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
     setReady(true);
   }, [ready, existing]);
 
+  const snapshot = JSON.stringify([name, servings, cooked, ingredients, image]);
+  const initial = useRef<string>(undefined);
+  if (ready && initial.current === undefined) initial.current = snapshot;
+  const release = useConfirmLeave(ready && snapshot !== initial.current, t('common.discard'));
+
   if (id && loaded && !existing) {
     return (
       <>
@@ -86,22 +91,19 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
   const date = query.get('date');
   const meal = query.get('meal') ?? undefined;
 
-  function build() {
-    const food = buildRecipeFood({
+  async function save() {
+    if (!name.trim()) return setError(t('food.errName'));
+    if (!ingredients.length) return setError(t('recipe.errIngredients'));
+    const built = buildRecipeFood({
       id: existing?.id ?? `recipe:${newId()}`,
       name: name.trim(),
       ingredients,
       servings: servingCount,
       cookedGrams,
     });
-    return image ? { ...food, image } : food;
-  }
-
-  async function save() {
-    if (!name.trim()) return setError(t('food.errName'));
-    if (!ingredients.length) return setError(t('recipe.errIngredients'));
-    const food = build();
+    const food = image ? { ...built, image } : built;
     await db.foods.put(food);
+    release();
     if (!existing && date && meal) replace(logPath(date, meal, food.id));
     else back('/foods');
   }
@@ -109,6 +111,7 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
   async function remove() {
     if (!existing || !confirm(t('food.confirmDelete', { name: existing.name }))) return;
     await db.foods.delete(existing.id);
+    release();
     back('/foods');
   }
 

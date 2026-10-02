@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 const listeners = new Set<() => void>();
 let stack: string[] = [];
 let index = 0;
+// set while a form has unsaved changes
+let blocker: { index: number; ask: () => boolean } | null = null;
 
 function currentPath(): string {
   return location.hash.replace(/^#/, '') || '/';
@@ -19,7 +21,15 @@ export function initRouter() {
   stack[index] = currentPath();
   window.addEventListener('popstate', (e) => {
     const s = (e.state as { i?: number } | null)?.i;
-    index = typeof s === 'number' ? s : 0;
+    const next = typeof s === 'number' ? s : 0;
+    if (blocker && next < blocker.index) {
+      if (!blocker.ask()) {
+        history.go(blocker.index - next);
+        return;
+      }
+      blocker = null;
+    }
+    index = next;
     stack[index] = currentPath();
     emit();
   });
@@ -42,6 +52,10 @@ export function replace(path: string) {
 }
 
 export function back(fallback = '/') {
+  if (blocker) {
+    if (!blocker.ask()) return;
+    blocker = null;
+  }
   if (index > 0) history.back();
   else replace(fallback);
 }
@@ -60,6 +74,22 @@ export function backTo(match: (path: string) => boolean, fallback: string) {
     }
   }
   replace(fallback);
+}
+
+// Call the returned function before navigating away after a save.
+export function useConfirmLeave(dirty: boolean, message: string): () => void {
+  const at = useRef(index);
+  useEffect(() => {
+    if (!dirty) return;
+    const b = { index: at.current, ask: () => confirm(message) };
+    blocker = b;
+    return () => {
+      if (blocker === b) blocker = null;
+    };
+  }, [dirty, message]);
+  return () => {
+    blocker = null;
+  };
 }
 
 // The phone's back closes the sheet, not the page under it.
