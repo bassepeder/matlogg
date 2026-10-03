@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 
 import { BarcodeScanner } from '../components/BarcodeScanner';
 import { TopBar } from '../components/Layout';
-import { findByBarcode } from '../lib/barcode';
+import { checkDigitOk, findByBarcode } from '../lib/barcode';
 import { t } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
 import { replace } from '../lib/router';
@@ -18,6 +18,8 @@ type Status =
 export function ScanView({ date, meal }: { date: string; meal: MealId }) {
   const [status, setStatus] = useState<Status>({ kind: 'scanning' });
   const [manual, setManual] = useState('');
+  const [manualError, setManualError] = useState('');
+  const typed = manual.replace(/\D/g, '');
 
   async function handleCode(raw: string) {
     const code = raw.replace(/\D/g, '');
@@ -49,6 +51,7 @@ export function ScanView({ date, meal }: { date: string; meal: MealId }) {
 
   function submitManual(e: FormEvent) {
     e.preventDefault();
+    if (!checkDigitOk(typed)) return setManualError(t('scan.badCheckDigit'));
     handleCode(manual);
   }
 
@@ -98,16 +101,20 @@ export function ScanView({ date, meal }: { date: string; meal: MealId }) {
               autoComplete="off"
               placeholder={t('scan.placeholder')}
               value={manual}
-              onChange={(e) => setManual(e.currentTarget.value)}
+              onChange={(e) => {
+                setManual(e.currentTarget.value);
+                setManualError('');
+              }}
             />
-            <button
-              className="btn primary"
-              type="submit"
-              disabled={manual.replace(/\D/g, '').length < 8 || status.kind === 'looking'}
-            >
+            <button className="btn primary" type="submit" disabled={typed.length < 8 || status.kind === 'looking'}>
               {t('scan.lookup')}
             </button>
           </div>
+          {manualError ? (
+            <p className="hint error">{manualError}</p>
+          ) : (
+            typed.length > 0 && typed.length < 8 && <p className="hint">{t('scan.tooShort')}</p>
+          )}
         </form>
 
         {!apiUrl() && <p className="hint">{t('scan.offOnly')}</p>}

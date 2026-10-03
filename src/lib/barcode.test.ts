@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fillMissing, findByBarcode } from './barcode';
+import { checkDigitOk, fillMissing, findByBarcode } from './barcode';
 import { db } from './db';
 import type { Food } from './types';
 
@@ -70,5 +70,15 @@ describe('findByBarcode', () => {
     await db.foods.put(saved({ image: offPicture, ingredientList: 'Kyllingfilet, salt' }));
     await findByBarcode(ean);
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('checkDigitOk', () => {
+  it('accepts real barcodes and catches a mistyped last digit', () => {
+    for (const code of ['7038010054471', '5998200749667', '20465384', '0055742357653', '9800001504115']) {
+      expect(checkDigitOk(code)).toBe(true);
+    }
+    expect(checkDigitOk('7000000000017')).toBe(false);
+    expect(checkDigitOk('7038010054472')).toBe(false);
   });
 });

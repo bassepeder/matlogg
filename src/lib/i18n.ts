@@ -507,6 +507,8 @@ const en = {
   'scan.typeLabel': 'Or type the barcode',
   'scan.placeholder': 'e.g. 7038010009457',
   'scan.lookup': 'Look up',
+  'scan.tooShort': 'A barcode has at least 8 digits.',
+  'scan.badCheckDigit': 'The last digit doesn’t match the rest. Check the number.',
   'scan.offOnly': 'Looking up in Open Food Facts only.',
 
   'camera.starting': 'Starting camera…',
@@ -1150,6 +1152,8 @@ const nb: Record<MessageKey, string> = {
   'scan.typeLabel': 'Eller skriv inn strekkoden',
   'scan.placeholder': 'f.eks. 7038010009457',
   'scan.lookup': 'Slå opp',
+  'scan.tooShort': 'En strekkode har minst 8 sifre.',
+  'scan.badCheckDigit': 'Det siste sifferet stemmer ikke med resten. Sjekk nummeret.',
   'scan.offOnly': 'Slår bare opp i Open Food Facts.',
 
   'camera.starting': 'Starter kameraet…',

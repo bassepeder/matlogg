@@ -31,3 +31,12 @@ export async function fillMissing(food: Food, proxy?: string): Promise<void> {
     ...(ingredientList && !saved.ingredientList && { ingredientList }),
   });
 }
+
+// The GS1 check digit on EAN-8, UPC-A, EAN-13 and GTIN-14.
+export function checkDigitOk(code: string): boolean {
+  if (![8, 12, 13, 14].includes(code.length)) return true;
+  const digits = [...code].map(Number);
+  const last = digits.pop();
+  const sum = digits.reverse().reduce((s, d, i) => s + d * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === last;
+}

@@ -35,6 +35,10 @@
   color: var(--muted);
 }
 
+.hint.error {
+  color: var(--danger);
+}
+
 .notice {
   margin: 0;
   padding: 10px 14px;
