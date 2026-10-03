@@ -423,7 +423,7 @@ const en = {
   'food.edit': 'Edit food',
   'food.edited': 'Edited',
   'food.ultra': 'Ultra-processed',
-  'food.notUltra': 'Not ultra-processed',
+  'food.notUltra': 'Not UPF',
   'food.gone': 'This food no longer exists.',
   'food.notFound':
     'Barcode {ean} wasn’t found. Enter the values from the label (per 100 g) and it will be saved for next time.',
@@ -611,7 +611,7 @@ const en = {
   'settings.mealRemovedMoved': '{meal} removed. Its entries ({count}) were moved to {target}.',
   'settings.data': 'Backup and data',
   'settings.dataHint':
-    'Everything is stored in this browser on this device. Export it to a file now and then, and import the file to move to another device.',
+    'Matlogg keeps your diary in this browser. Export it to a file now and then, and import the file to move to another device.',
   'settings.export': 'Export to file',
   'settings.import': 'Import from file',
   'settings.deleteAll': 'Delete all data',
@@ -644,7 +644,7 @@ const en = {
   'settings.downloaded': ' (downloaded {date})',
   'settings.aboutProducts1': 'Product data comes from ',
   'settings.and': ' and ',
-  'settings.aboutProducts2': ' (Open Database License).',
+  'settings.aboutProducts2': '. Open Food Facts data is under the Open Database License.',
   'settings.aboutLocal':
     'What you log is stored on this device. It only leaves it if you turn on backup, share your days with friends or let Claude see it. Product searches go to the sources above, and a label photo is sent to Cloudflare Workers AI to be read.',
 } as const;
@@ -1258,7 +1258,7 @@ const nb: Record<MessageKey, string> = {
   'settings.mealRemovedMoved': '{meal} er fjernet. Oppføringene ({count}) ble flyttet til {target}.',
   'settings.data': 'Sikkerhetskopi og data',
   'settings.dataHint':
-    'Alt lagres i nettleseren på denne enheten. Eksporter til en fil av og til, og importer filen for å flytte til en annen enhet.',
+    'Matlogg lagrer dagboken i denne nettleseren. Eksporter til en fil av og til, og importer filen for å flytte til en annen enhet.',
   'settings.export': 'Eksporter til fil',
   'settings.import': 'Importer fra fil',
   'settings.deleteAll': 'Slett alle data',
@@ -1291,7 +1291,7 @@ const nb: Record<MessageKey, string> = {
   'settings.downloaded': ' (lastet ned {date})',
   'settings.aboutProducts1': 'Produktdata kommer fra ',
   'settings.and': ' og ',
-  'settings.aboutProducts2': ' (Open Database License).',
+  'settings.aboutProducts2': '. Data fra Open Food Facts er under Open Database License.',
   'settings.aboutLocal':
     'Det du fører lagres på denne enheten. Det forlater den bare hvis du slår på sikkerhetskopi, deler dagene dine med venner eller lar Claude se det. Produktsøk går til kildene over, og et bilde av en etikett sendes til Cloudflare Workers AI for å bli lest av.',
 };
