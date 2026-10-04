@@ -41,7 +41,7 @@ export function FriendsSettings({
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; error?: boolean; at: 'share' | 'friends' } | null>(null);
-  const nameValue = name ?? share?.name ?? '';
+  const nameValue = name ?? share?.name ?? settings.shareName ?? '';
 
   if (!available && !demo) {
     return (

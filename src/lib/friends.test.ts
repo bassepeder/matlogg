@@ -1,5 +1,7 @@
+import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { getSettings, saveSettings } from './db';
 import {
   agoLabel,
   buildSharedDay,
@@ -16,6 +18,7 @@ import {
   shareCode,
   sharedStreak,
   sharedWindow,
+  stopSharing,
   toEntries,
   type FriendSlot,
 } from './friends';
@@ -201,5 +204,15 @@ describe('previewFriend', () => {
     const id = newIdentity('Anna');
     await serve(id);
     expect(await previewFriend({ feed: id.feed, key: newIdentity('x').key })).toBeNull();
+  });
+});
+
+describe('stopSharing', () => {
+  it('keeps the name for next time', async () => {
+    await saveSettings({ share: newIdentity('Kari') });
+    await stopSharing();
+    const settings = await getSettings();
+    expect(settings.share).toBeUndefined();
+    expect(settings.shareName).toBe('Kari');
   });
 });

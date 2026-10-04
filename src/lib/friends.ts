@@ -446,7 +446,7 @@ export async function stopSharing(): Promise<void> {
   const proxy = apiUrl();
   if (!id) return;
   if (proxy) await deleteFeed(proxy, id);
-  await saveSettings({ share: undefined });
+  await saveSettings({ share: undefined, shareName: id.name });
   try {
     localStorage.removeItem(PUBLISHED_KEY);
   } catch {}

@@ -166,6 +166,8 @@ export interface Settings {
   flippedDays?: string[];
   body?: BodySettings;
   share?: ShareIdentity;
+  // kept after sharing stops
+  shareName?: string;
   claude?: { token: string; foods?: boolean };
   friends?: Friend[];
   diaryImages?: boolean;
