@@ -31,7 +31,7 @@ db.version(3).stores({
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'app',
-  goals: { kcal: 2000, protein: 130, carbs: 220, fat: 67 },
+  goals: { kcal: 2000, protein: 130, carbs: 219, fat: 67, carbsAuto: true },
   diaryImages: true,
   searchProcessing: true,
 };
