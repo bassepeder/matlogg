@@ -53,7 +53,7 @@ describe('demo data', () => {
         demo.entries.filter((e) => e.date < today),
         'breakfast',
       )?.entries.map((e) => e.name),
-    ).toEqual(['Havregryn', 'Lettmelk', 'Banan']);
+    ).toEqual(['Havregryn Lettkokte, 1.2kg', 'Lettmelk 1,0% 1l Tine', 'Banan']);
     const series = weightTrend(demo.body);
     expect(weeklyRate(series)!).toBeLessThan(-0.1);
     expect(goalDirection(series.at(-1)!.trend, demo.settings.body!.goalWeight!)).toBe(-1);
