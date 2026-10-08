@@ -142,7 +142,13 @@ export function parseFriendCode(text: string | null | undefined): Pick<Friend, '
 
 const SHAREABLE_ID = /^(mvt:[\w.]+|ean:\d{8,14})$/;
 
-export function buildSharedDay(name: string, goals: Goals, meals: Meal[], entries: Entry[]): SharedDay {
+export function buildSharedDay(
+  name: string,
+  goals: Goals,
+  meals: Meal[],
+  entries: Entry[],
+  images?: Map<string, string>,
+): SharedDay {
   const used = new Set(entries.map((e) => e.meal));
   const list = [...meals, ...[...used].filter((id) => !meals.some((m) => m.id === id)).map((id) => ({ id }))];
   const shared: SharedDay['goals'] = { kcal: goals.kcal, protein: goals.protein, carbs: goals.carbs, fat: goals.fat };
@@ -168,6 +174,7 @@ export function buildSharedDay(name: string, goals: Goals, meals: Meal[], entrie
         per100: e.per100,
         group: e.group,
         recipeName: e.recipeName,
+        image: cleanImage(images?.get(e.foodId)), // drops your own photos
         createdAt: i,
       })),
   };
@@ -234,7 +241,9 @@ export function cleanSharedDay(raw: unknown): SharedDay | null {
   };
 }
 
-export function toEntries(day: SharedDay | undefined, date: string): Entry[] {
+export type FriendEntry = Entry & { image?: string };
+
+export function toEntries(day: SharedDay | undefined, date: string): FriendEntry[] {
   return (day?.entries ?? []).map((e, i) => ({ ...e, id: -(i + 1), date, foodId: e.foodId ?? '' }));
 }
 
@@ -381,6 +390,9 @@ export function publishNow(): Promise<void> {
         .where('date')
         .between(dates[dates.length - 1], dates[0], true, true)
         .toArray();
+      const images = new Map<string, string>();
+      for (const f of await db.foods.bulkGet([...new Set(entries.map((e) => e.foodId))]))
+        if (f?.image && f.source !== 'recipe') images.set(f.id, f.image);
       const recipes = (await db.foods.filter((f) => f.source === 'recipe').toArray())
         .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
         .slice(0, 60);
@@ -390,7 +402,7 @@ export function publishNow(): Promise<void> {
         const list = entries.filter((e) => e.date === date);
         return [
           date,
-          buildSharedDay(id.name, goalsOn(settings, date), meals, list),
+          buildSharedDay(id.name, goalsOn(settings, date), meals, list, images),
           list.length > 0 || date === dates[0],
         ];
       });
@@ -647,11 +659,11 @@ export function subscribePerson(listener: () => void) {
   return () => void personListeners.delete(listener);
 }
 
-export async function addCopies(entries: Entry[], date: string, meal: MealId): Promise<number[]> {
+export async function addCopies(entries: FriendEntry[], date: string, meal: MealId): Promise<number[]> {
   const now = Date.now();
   const groups = new Map<string, string>();
   const regroup = (g: string) => groups.get(g) ?? groups.set(g, `${g.split('@')[0]}@${now}-${groups.size}`).get(g)!;
-  const copies = entries.map(({ id: _id, ...e }, i) => ({
+  const copies = entries.map(({ id: _id, image: _image, ...e }, i) => ({
     ...e,
     date,
     meal,

@@ -201,6 +201,8 @@ const F = {
   salad: item('salad', 'Blandet salat', n(20, 1.3, 2.5, 0.3, 2, 0, 1.5, 0), 100),
 };
 
+const images = new Map(Object.values(F).flatMap((i) => (i.image ? [[i.id, i.image] as const] : [])));
+
 const ing = (i: Item, grams: number): Ingredient => ({
   foodId: i.id,
   name: i.name,
@@ -355,7 +357,7 @@ function friend(
         feed,
         date,
         updated: now - (minutesAgo + ago * 24 * 60) * 60_000,
-        day: buildSharedDay(name, goals, DEFAULT_MEALS, list),
+        day: buildSharedDay(name, goals, DEFAULT_MEALS, list, images),
       });
   }
   slots.push({

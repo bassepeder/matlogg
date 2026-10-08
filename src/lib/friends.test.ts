@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { getSettings, saveSettings } from './db';
+import { db, getSettings, saveSettings } from './db';
 import {
+  addCopies,
   agoLabel,
   buildSharedDay,
   cleanSharedDay,
@@ -137,6 +138,21 @@ describe('a shared day', () => {
     expect(day.entries[0]).toMatchObject({ name: 'Ok', source: 'custom', foodId: undefined, image: undefined });
     expect(cleanSharedDay({ v: 2, entries: [] })).toBeNull();
     expect(cleanSharedDay('nope')).toBeNull();
+  });
+
+  it('shares product pictures but not your own photos', async () => {
+    const picture = 'https://bilder.ngdata.no/7032069735558/kmh/large.jpg';
+    const images = new Map([
+      ['ean:7032069735558', picture],
+      ['custom:abc', 'data:image/jpeg;base64,AAAA'],
+    ]);
+    const mine = [entry(), entry({ id: 2, foodId: 'custom:abc', name: 'Grøt', source: 'custom' })];
+    const day = buildSharedDay('Kari', goals, DEFAULT_MEALS, mine, images);
+    const theirs = toEntries(cleanSharedDay(JSON.parse(JSON.stringify(day)))!, '2026-11-29');
+    expect(theirs.map((e) => e.image)).toEqual([picture, undefined]);
+
+    const [id] = await addCopies(theirs, '2026-11-30', 'dinner');
+    expect(await db.entries.get(id)).not.toHaveProperty('image');
   });
 });
 

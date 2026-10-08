@@ -294,6 +294,7 @@ export function DiaryView({ date }: { date: string }) {
               date={date}
               today={today}
               myMeals={meals}
+              showImages={showImages}
               onCopied={(ids, meal) => setCopied({ ids, meal })}
             />
             <button className="add-link back-to-mine" onClick={() => setPerson(null)}>

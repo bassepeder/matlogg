@@ -1,5 +1,6 @@
 import { addDays } from '../lib/dates';
 import { amountLabel, entryTitle, groupEntries } from '../lib/entries';
+import { hasPicture } from '../lib/foodEmoji';
 import {
   addCopies,
   agoLabel,
@@ -7,11 +8,13 @@ import {
   SHARED_DAYS,
   sharedMealLabel,
   toEntries,
+  type FriendEntry,
   type FriendSlot,
 } from '../lib/friends';
 import { t } from '../lib/i18n';
 import { entryNutrients, fmt, fmtKcal, sum } from '../lib/nutrition';
-import { mealInSentence, type Entry, type Friend, type Meal } from '../lib/types';
+import { mealInSentence, type Friend, type Meal } from '../lib/types';
+import { Thumb } from './FoodRow';
 import { Avatar } from './FriendsSettings';
 import { Icon } from './Icon';
 
@@ -31,6 +34,7 @@ export function FriendDay({
   date,
   today,
   myMeals,
+  showImages,
   onCopied,
 }: {
   friend: Friend;
@@ -38,6 +42,7 @@ export function FriendDay({
   date: string;
   today: string;
   myMeals: Meal[];
+  showImages: boolean;
   onCopied: (ids: number[], meal: string) => void;
 }) {
   const day = slot?.day;
@@ -59,13 +64,13 @@ export function FriendDay({
   const meals = day!.meals.filter((m) => entries.some((e) => e.meal === m.id));
   for (const e of entries) if (!meals.some((m) => m.id === e.meal)) meals.push({ id: e.meal, label: '' });
 
-  async function copy(list: Entry[], theirs: { id: string; label: string }) {
+  async function copy(list: FriendEntry[], theirs: { id: string; label: string }) {
     const target = matchMeal(theirs, myMeals);
     const ids = await addCopies(list, date, target);
     onCopied(ids, mealInSentence(target, myMeals));
   }
 
-  const plus = (list: Entry[], meal: { id: string; label: string }, label: string) => (
+  const plus = (list: FriendEntry[], meal: { id: string; label: string }, label: string) => (
     <button className="copy-btn" aria-label={t('friends.copyAria', { name: label })} onClick={() => copy(list, meal)}>
       <Icon name="plus" size={18} />
     </button>
@@ -76,6 +81,7 @@ export function FriendDay({
       {meals.map((meal) => {
         const list = entries.filter((e) => e.meal === meal.id);
         const totals = sum(list.map(entryNutrients));
+        const withImages = showImages && list.some((e) => hasPicture(e.image, e.name, e.foodId));
         return (
           <section key={meal.id} className="card meal friend-meal">
             <div className="meal-head">
@@ -92,7 +98,14 @@ export function FriendDay({
             <ul className="list">
               {groupEntries(list).map((item) => {
                 if (!Array.isArray(item))
-                  return <FriendRow key={item.id} e={item} action={plus([item], meal, entryTitle(item))} />;
+                  return (
+                    <FriendRow
+                      key={item.id}
+                      e={item}
+                      thumb={withImages}
+                      action={plus([item], meal, entryTitle(item))}
+                    />
+                  );
                 const name = item[0].recipeName ?? '';
                 return (
                   <li key={item[0].group} className="recipe-group">
@@ -107,7 +120,7 @@ export function FriendDay({
                         </div>
                       </li>
                       {item.map((e) => (
-                        <FriendRow key={e.id} e={e} inGroup />
+                        <FriendRow key={e.id} e={e} thumb={withImages} inGroup />
                       ))}
                     </ul>
                   </li>
@@ -126,11 +139,22 @@ export function FriendDay({
   );
 }
 
-function FriendRow({ e, inGroup, action }: { e: Entry; inGroup?: boolean; action?: React.ReactNode }) {
+function FriendRow({
+  e,
+  inGroup,
+  thumb,
+  action,
+}: {
+  e: FriendEntry;
+  inGroup?: boolean;
+  thumb?: boolean;
+  action?: React.ReactNode;
+}) {
   const sub = [e.brand, amountLabel(e)].filter(Boolean).join(' · ');
   return (
     <li>
       <div className={inGroup ? 'row in-group' : 'row'}>
+        {thumb && <Thumb src={e.image} name={e.name} id={e.foodId} />}
         <span className="row-main">
           <span className="row-title">{entryTitle(e)}</span>
           {sub && <span className="row-sub">{sub}</span>}

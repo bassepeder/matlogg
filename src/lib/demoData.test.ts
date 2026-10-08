@@ -87,6 +87,7 @@ describe('demo data', () => {
       const days = slots.filter((s) => s.day);
       expect(days.length).toBeGreaterThan(10);
       expect(slots.find((s) => s.date === 'recipes')?.recipes).toHaveLength(1);
+      expect(days.some((s) => s.day!.entries.some((e) => e.image))).toBe(true);
       expect(sharedStreak(mine, new Set(days.map((s) => s.date)), today)).toBeGreaterThanOrEqual(5);
       const todays = days.find((s) => s.date === today)!;
       expect(sum(toEntries(todays.day, today).map(entryNutrients)).kcal).toBeGreaterThan(300);
