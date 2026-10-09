@@ -287,6 +287,11 @@
   vertical-align: 1px;
 }
 
+.edited-chip {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
 .row-sub.with-chip > .edited-chip:first-child,
 .row-sub.with-chip > .processing-chip:first-child {
   margin-left: 0;

@@ -139,8 +139,25 @@
 }
 
 .food-head p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
   margin: 0;
   font-size: 14px;
+}
+
+.food-head .chips {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.food-head .chips:empty {
+  display: none;
+}
+
+.food-head .chips > * {
+  margin-left: 0;
 }
 
 .food-image {

@@ -254,8 +254,10 @@ export function LogView(props: Props) {
               {[current.brand, getLang() === 'en' ? current.altName : null, sourceLabel(current.source)]
                 .filter(Boolean)
                 .join(' · ')}
-              <EditedChip food={current} />
-              <ProcessingChip food={current} />
+              <span className="chips">
+                <EditedChip food={current} />
+                <ProcessingChip food={current} />
+              </span>
             </p>
           </div>
         </section>
