@@ -269,16 +269,14 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
               />
             </label>
           </PhotoPicker>
-          <div className="grid2">
-            <label>
-              <span className="field-label">{t('food.brand')}</span>
-              <input className="input" value={form.brand} onChange={set('brand')} />
-            </label>
-            <label>
-              <span className="field-label">{t('food.barcode')}</span>
-              <input className="input" inputMode="numeric" value={form.ean} onChange={set('ean')} />
-            </label>
-          </div>
+          <label>
+            <span className="field-label">{t('food.brand')}</span>
+            <input className="input" value={form.brand} onChange={set('brand')} />
+          </label>
+          <label>
+            <span className="field-label">{t('food.barcode')}</span>
+            <input className="input" inputMode="numeric" value={form.ean} onChange={set('ean')} />
+          </label>
         </section>
 
         <h3 className="section-title">{t('food.per100')}</h3>
