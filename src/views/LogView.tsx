@@ -255,7 +255,7 @@ export function LogView(props: Props) {
                 .filter(Boolean)
                 .join(' · ')}
               <span className="chips">
-                <EditedChip food={current} />
+                {!editing && <EditedChip food={current} />}
                 <ProcessingChip food={current} />
               </span>
             </p>
