@@ -21,14 +21,14 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --kb: 0px;
   --vv-top: 0px;
-}
 
-:root[data-theme='light'] {
-  color-scheme: light;
-}
+  &[data-theme='light'] {
+    color-scheme: light;
+  }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
+  &[data-theme='dark'] {
+    color-scheme: dark;
+  }
 }
 
 * {

@@ -5,10 +5,10 @@
   padding: 2px 16px 0;
   overflow-x: auto;
   scrollbar-width: none;
-}
 
-.people-row::-webkit-scrollbar {
-  display: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .person {
@@ -21,10 +21,19 @@
   padding: 4px 0 2px;
   border-radius: 14px;
   color: var(--muted);
-}
 
-.person:active {
-  background: var(--surface-2);
+  &:active {
+    background: var(--surface-2);
+  }
+
+  &.on {
+    color: var(--text);
+
+    .person-initials {
+      background: var(--primary);
+      color: var(--primary-contrast);
+    }
+  }
 }
 
 .person-ring {
@@ -33,26 +42,26 @@
   height: 44px;
   display: grid;
   place-items: center;
-}
 
-.person-ring svg {
-  position: absolute;
-  inset: 0;
-}
+  svg {
+    position: absolute;
+    inset: 0;
+  }
 
-.person-ring circle {
-  fill: none;
-  stroke-width: 3;
-}
+  circle {
+    fill: none;
+    stroke-width: 3;
+  }
 
-.person-ring .track {
-  stroke: var(--surface-2);
-}
+  .track {
+    stroke: var(--surface-2);
+  }
 
-.person-ring .fill {
-  stroke: var(--primary);
-  stroke-linecap: round;
-  transition: stroke-dasharray 0.4s ease;
+  .fill {
+    stroke: var(--primary);
+    stroke-linecap: round;
+    transition: stroke-dasharray 0.4s ease;
+  }
 }
 
 .person-initials {
@@ -65,15 +74,6 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
-}
-
-.person.on {
-  color: var(--text);
-}
-
-.person.on .person-initials {
-  background: var(--primary);
-  color: var(--primary-contrast);
 }
 
 .person-name {
@@ -95,10 +95,10 @@
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-}
 
-.people-swipe::-webkit-scrollbar {
-  display: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .people-page {
@@ -108,12 +108,12 @@
   padding: 0 16px 4px;
   scroll-snap-align: center;
   scroll-snap-stop: always;
-}
 
-.people-page > .card {
-  flex: 1;
-  min-width: 0;
-  align-self: flex-start;
+  > .card {
+    flex: 1;
+    min-width: 0;
+    align-self: flex-start;
+  }
 }
 
 .person-head {
@@ -121,18 +121,18 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-}
 
-.person-head strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-.person-head .muted {
-  flex: none;
-  margin-left: auto;
-  font-size: 13px;
+  .muted {
+    flex: none;
+    margin-left: auto;
+    font-size: 13px;
+  }
 }
 
 .streak {
@@ -151,18 +151,18 @@
   border-radius: 50%;
   background: var(--primary-soft);
   color: var(--primary);
-}
 
-.copy-btn:active {
-  filter: brightness(0.92);
+  &:active {
+    filter: brightness(0.92);
+  }
 }
 
 .friend-meal .row {
   min-height: 50px;
-}
 
-.friend-meal .row:active {
-  background: none;
+  &:active {
+    background: none;
+  }
 }
 
 .back-to-mine {

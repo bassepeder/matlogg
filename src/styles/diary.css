@@ -1,7 +1,14 @@
 .date-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   justify-self: center;
   padding: 8px 14px;
   border-radius: 12px;
+
+  svg {
+    color: var(--muted);
+  }
 }
 
 .meal {
@@ -13,10 +20,10 @@
   justify-content: space-between;
   align-items: baseline;
   padding: 8px 16px 4px;
-}
 
-.meal-head h2 {
-  font-size: 17px;
+  h2 {
+    font-size: 17px;
+  }
 }
 
 .meal-macros {
@@ -27,38 +34,28 @@
   font-size: 13px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
 
-.meal-macros span::before {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 6px;
-  border-radius: 50%;
-  vertical-align: 1px;
-}
+  span::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    vertical-align: 1px;
+  }
 
-.meal-macros .protein::before {
-  background: var(--protein);
-}
+  .protein::before {
+    background: var(--protein);
+  }
 
-.meal-macros .carbs::before {
-  background: var(--carbs);
-}
+  .carbs::before {
+    background: var(--carbs);
+  }
 
-.meal-macros .fat::before {
-  background: var(--fat);
-}
-
-.date-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.date-title svg {
-  color: var(--muted);
+  .fat::before {
+    background: var(--fat);
+  }
 }
 
 .date-nav {
@@ -99,29 +96,33 @@
   gap: 3px;
   border-radius: 12px;
   font-variant-numeric: tabular-nums;
-}
 
-.calendar-day:active {
-  background: var(--surface-2);
-}
+  &:active {
+    background: var(--surface-2);
+  }
 
-.calendar-day.outside {
-  color: var(--muted);
-  opacity: 0.5;
-}
+  &.outside {
+    color: var(--muted);
+    opacity: 0.5;
+  }
 
-.calendar-day.today span {
-  color: var(--primary);
-  font-weight: 700;
-}
+  &.today span {
+    color: var(--primary);
+    font-weight: 700;
+  }
 
-.calendar-day.selected {
-  background: var(--primary);
-  color: var(--primary-contrast);
-}
+  &.selected {
+    background: var(--primary);
+    color: var(--primary-contrast);
 
-.calendar-day.selected span {
-  color: inherit;
+    span {
+      color: inherit;
+    }
+
+    .dot.within {
+      background: var(--primary-contrast);
+    }
+  }
 }
 
 .dot {
@@ -130,18 +131,14 @@
   height: 6px;
   border-radius: 50%;
   background: transparent;
-}
 
-.dot.within {
-  background: var(--kcal);
-}
+  &.within {
+    background: var(--kcal);
+  }
 
-.dot.over {
-  background: var(--danger);
-}
-
-.calendar-day.selected .dot.within {
-  background: var(--primary-contrast);
+  &.over {
+    background: var(--danger);
+  }
 }
 
 .calendar-foot {
@@ -159,11 +156,11 @@
   gap: 6px;
   font-size: 12px;
   color: var(--muted);
-}
 
-.legend .dot + .dot,
-.legend .dot:not(:first-child) {
-  margin-left: 8px;
+  .dot + .dot,
+  .dot:not(:first-child) {
+    margin-left: 8px;
+  }
 }
 
 .mini-toggle {
@@ -172,20 +169,20 @@
   padding: 2px;
   border-radius: 8px;
   background: var(--surface-2);
-}
 
-.mini-toggle button {
-  padding: 3px 9px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
+  button {
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
 
-.mini-toggle button.on {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+    &.on {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+    }
+  }
 }
 
 /* Ingredients logged from one recipe. */
@@ -193,13 +190,17 @@
   min-height: 0;
   padding-top: 10px;
   padding-bottom: 0;
-}
 
-.row.group-head .row-sub {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  .row-sub {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+
+    svg {
+      vertical-align: -2px;
+    }
+  }
 }
 
 .recipe-group li + li .row {
@@ -208,8 +209,4 @@
 
 .row.in-group {
   padding-left: 28px;
-}
-
-.row.group-head .row-sub svg {
-  vertical-align: -2px;
 }
