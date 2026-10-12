@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 
 const listeners = new Set<() => void>();
 let stack: string[] = [];
+const scrolls: number[] = [];
 let index = 0;
+let restoring: ResizeObserver | undefined;
 // set while a form has unsaved changes
 let blocker: { index: number; ask: () => boolean } | null = null;
 
@@ -14,11 +16,22 @@ function emit() {
   for (const l of listeners) l();
 }
 
+// The view's data is still loading here.
+function restoreScroll(y: number) {
+  restoring?.disconnect();
+  const observer = new ResizeObserver(() => window.scrollTo(0, y));
+  observer.observe(document.body);
+  setTimeout(() => observer.disconnect(), 1000);
+  restoring = observer;
+}
+
 export function initRouter() {
   const i = (history.state as { i?: number } | null)?.i;
   index = typeof i === 'number' ? i : 0;
   if (typeof i !== 'number') history.replaceState({ i: 0 }, '');
   stack[index] = currentPath();
+  history.scrollRestoration = 'manual';
+  window.addEventListener('touchstart', () => restoring?.disconnect(), { passive: true });
   window.addEventListener('popstate', (e) => {
     const s = (e.state as { i?: number } | null)?.i;
     const next = typeof s === 'number' ? s : 0;
@@ -29,14 +42,18 @@ export function initRouter() {
       }
       blocker = null;
     }
+    scrolls[index] = scrollY;
     index = next;
     stack[index] = currentPath();
     emit();
+    restoreScroll(scrolls[index] ?? 0);
   });
 }
 
 export function push(path: string) {
   const page = path.split('?')[0] !== currentPath().split('?')[0];
+  scrolls[index] = scrollY;
+  restoring?.disconnect();
   index++;
   stack = stack.slice(0, index);
   stack[index] = path;
