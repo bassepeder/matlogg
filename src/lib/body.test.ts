@@ -66,13 +66,15 @@ describe('weightTrend', () => {
 });
 
 describe('weeklyRate', () => {
-  it('follows a steady loss', () => {
-    expect(weeklyRate(weightTrend(ramp(60, 0.1)))).toBeCloseTo(-0.7, 1);
+  it('follows a steady loss from the start', () => {
+    expect(weeklyRate(weightTrend(ramp(21, 0.1)))).toBeCloseTo(-0.7);
+    expect(weeklyRate(weightTrend(ramp(60, 0.1)))).toBeCloseTo(-0.7);
   });
 
-  it('needs a week of data', () => {
-    expect(weeklyRate(weightTrend(ramp(7, 0.1)))).toBeNull();
-    expect(weeklyRate(weightTrend(ramp(8, 0.1)))).not.toBeNull();
+  it('needs three weeks and eight weigh-ins', () => {
+    expect(weeklyRate(weightTrend(ramp(20, 0.1)))).toBeNull();
+    expect(weeklyRate(weightTrend(ramp(60, 0.1, 4)))).toBeNull();
+    expect(weeklyRate(weightTrend(ramp(60, 0.1, 3)))).toBeCloseTo(-0.7);
   });
 });
 
@@ -107,11 +109,10 @@ describe('estimateMaintenance', () => {
   const intake = (kcal: number, days = 60, skip = (_: number) => false) =>
     new Map(Array.from({ length: days }, (_, i) => [day(i), skip(i) ? 0 : kcal] as [string, number]));
 
-  it('adds the trend change to intake', () => {
-    // Eating 2000 kcal a day while losing 0.1 kg a day means burning about 2770.
+  it('adds the weight change to intake', () => {
+    // Eating 2000 kcal a day while losing 0.1 kg a day means burning 2770.
     const m = estimateMaintenance(weightTrend(ramp(60, 0.1)), intake(2000), today)!;
-    expect(m.kcal).toBeGreaterThan(2730);
-    expect(m.kcal).toBeLessThan(2790);
+    expect(m.kcal).toBe(2770);
     expect(m.days).toBe(28);
     expect(m.logged).toBe(28);
     expect(m.weekly).toBeCloseTo(-0.7, 1);
@@ -133,8 +134,13 @@ describe('estimateMaintenance', () => {
     expect(m.logged).toBe(21);
   });
 
-  it('needs two weeks, four weigh-ins and most days logged', () => {
-    expect(estimateMaintenance(weightTrend(ramp(10, 0.1)), intake(2000), addDays(day(9), 1))).toBeNull();
+  it('is right after three weeks of a steady loss', () => {
+    expect(estimateMaintenance(weightTrend(ramp(21, 0.1)), intake(2000), day(21))!.kcal).toBe(2770);
+  });
+
+  it('needs three weeks, eight weigh-ins and most days logged', () => {
+    expect(estimateMaintenance(weightTrend(ramp(20, 0.1)), intake(2000), day(20))).toBeNull();
+    expect(estimateMaintenance(weightTrend(ramp(60, 0.1, 4)), intake(2000), today)).toBeNull();
     expect(estimateMaintenance(weightTrend([w(0, 80), w(20, 79), w(40, 78)]), intake(2000), today)).toBeNull();
     expect(
       estimateMaintenance(

@@ -89,11 +89,31 @@ export function trendAt(series: TrendPoint[], date: string): number | undefined 
   return series[Math.min(i, series.length - 1)].trend;
 }
 
-// In kg per week over the last 14 days. Null until the trend covers a week.
+const WINDOW = 28;
+
+// trend lags the scale by ~10 days
+function fitWeight(series: TrendPoint[], end: string): { start: string; kgPerDay: number } | null {
+  const first = addDays(end, -(WINDOW - 1));
+  const start = first > series[0].date ? first : series[0].date;
+  const points = series.filter((p) => p.weight != null && p.date >= start && p.date <= end);
+  // Three weeks and eight weigh-ins keep the noise under about ±200 kcal.
+  if (points.length < 8 || dayDiff(points[0].date, points[points.length - 1].date) < 20) return null;
+  const xs = points.map((p) => dayDiff(start, p.date));
+  const mx = xs.reduce((s, x) => s + x, 0) / xs.length;
+  const my = points.reduce((s, p) => s + p.weight!, 0) / points.length;
+  let sxy = 0;
+  let sxx = 0;
+  points.forEach((p, i) => {
+    sxy += (xs[i] - mx) * (p.weight! - my);
+    sxx += (xs[i] - mx) ** 2;
+  });
+  return { start, kgPerDay: sxy / sxx };
+}
+
+// In kg per week.
 export function weeklyRate(series: TrendPoint[]): number | null {
-  if (series.length < 8) return null;
-  const n = Math.min(14, series.length - 1);
-  return ((series[series.length - 1].trend - series[series.length - 1 - n].trend) / n) * 7;
+  const fit = series.length ? fitWeight(series, series[series.length - 1].date) : null;
+  return fit && fit.kgPerDay * 7;
 }
 
 export interface GoalProgress {
@@ -135,48 +155,41 @@ export interface Maintenance {
   kcal: number;
   // Average over the days that have food logged.
   intake: number;
-  // Trend change in kg per week.
+  // kg/week
   weekly: number;
   days: number;
   logged: number;
 }
 
-// What you burn is what you ate minus the energy in the trend change, over up to four
-// finished weeks. Returns null until there are enough weigh-ins and logged days to trust.
+// What you ate minus the energy in the weight change.
 export function estimateMaintenance(
   series: TrendPoint[],
   kcalByDay: Map<string, number>,
   today = todayISO(),
-  window = 28,
 ): Maintenance | null {
   if (!series.length) return null;
   const yesterday = addDays(today, -1);
   const last = series[series.length - 1].date;
   const end = last < yesterday ? last : yesterday;
-  const first = addDays(end, -(window - 1));
-  const start = first > series[0].date ? first : series[0].date;
-  const days = dayDiff(start, end) + 1;
-  if (days < 14) return null;
-
-  const weighIns = series.filter((p) => p.weight != null && p.date >= start && p.date <= end).length;
-  if (weighIns < 4) return null;
+  const fit = fitWeight(series, end);
+  if (!fit) return null;
+  const days = dayDiff(fit.start, end) + 1;
 
   let total = 0;
   let logged = 0;
-  for (let d = start; d <= end; d = addDays(d, 1)) {
+  for (let d = fit.start; d <= end; d = addDays(d, 1)) {
     const kcal = kcalByDay.get(d) ?? 0;
     if (kcal > 0) {
       total += kcal;
       logged++;
     }
   }
-  if (logged < Math.max(10, days * 0.6)) return null;
+  if (logged < days * 0.6) return null;
 
-  const daily = (trendAt(series, end)! - trendAt(series, start)!) / (days - 1);
   const intake = total / logged;
-  const kcal = intake - daily * KCAL_PER_KG;
+  const kcal = intake - fit.kgPerDay * KCAL_PER_KG;
   if (kcal < 800 || kcal > 6000) return null;
-  return { kcal: Math.round(kcal / 10) * 10, intake, weekly: daily * 7, days, logged };
+  return { kcal: Math.round(kcal / 10) * 10, intake, weekly: fit.kgPerDay * 7, days, logged };
 }
 
 export function weeklyChangeAt(kcal: number, maintenance: number): number {
