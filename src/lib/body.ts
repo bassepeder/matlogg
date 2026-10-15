@@ -153,7 +153,6 @@ const KCAL_PER_KG = 7700;
 
 export interface Maintenance {
   kcal: number;
-  // Average over the days that have food logged.
   intake: number;
   // kg/week
   weekly: number;
@@ -171,25 +170,25 @@ export function estimateMaintenance(
   const yesterday = addDays(today, -1);
   const last = series[series.length - 1].date;
   const end = last < yesterday ? last : yesterday;
+  if (dayDiff(end, yesterday) > 7) return null;
   const fit = fitWeight(series, end);
   if (!fit) return null;
   const days = dayDiff(fit.start, end) + 1;
 
-  let total = 0;
-  let logged = 0;
+  const eaten: number[] = [];
   for (let d = fit.start; d <= end; d = addDays(d, 1)) {
     const kcal = kcalByDay.get(d) ?? 0;
-    if (kcal > 0) {
-      total += kcal;
-      logged++;
-    }
+    if (kcal > 0) eaten.push(kcal);
   }
-  if (logged < days * 0.6) return null;
+  const median = [...eaten].sort((a, b) => a - b)[Math.floor(eaten.length / 2)];
+  // Days under half the median are most likely half-logged.
+  const full = eaten.filter((k) => k >= median / 2);
+  if (full.length < days * 0.6) return null;
 
-  const intake = total / logged;
+  const intake = full.reduce((s, k) => s + k, 0) / full.length;
   const kcal = intake - fit.kgPerDay * KCAL_PER_KG;
   if (kcal < 800 || kcal > 6000) return null;
-  return { kcal: Math.round(kcal / 10) * 10, intake, weekly: fit.kgPerDay * 7, days, logged };
+  return { kcal: Math.round(kcal / 10) * 10, intake, weekly: fit.kgPerDay * 7, days, logged: full.length };
 }
 
 export function weeklyChangeAt(kcal: number, maintenance: number): number {

@@ -138,6 +138,20 @@ describe('estimateMaintenance', () => {
     expect(estimateMaintenance(weightTrend(ramp(21, 0.1)), intake(2000), day(21))!.kcal).toBe(2770);
   });
 
+  it('skips half-logged days', () => {
+    const food = intake(2200);
+    for (let i = 0; i < 60; i += 5) food.set(day(i), 500);
+    const m = estimateMaintenance(weightTrend(ramp(60, 0)), food, today)!;
+    expect(m.kcal).toBe(2200);
+    expect(m.logged).toBe(23);
+  });
+
+  it('goes away a week after the last weigh-in', () => {
+    const series = weightTrend(ramp(40, 0.1));
+    expect(estimateMaintenance(series, intake(2000), day(47))).not.toBeNull();
+    expect(estimateMaintenance(series, intake(2000), day(48))).toBeNull();
+  });
+
   it('needs three weeks, eight weigh-ins and most days logged', () => {
     expect(estimateMaintenance(weightTrend(ramp(20, 0.1)), intake(2000), day(20))).toBeNull();
     expect(estimateMaintenance(weightTrend(ramp(60, 0.1, 4)), intake(2000), today)).toBeNull();

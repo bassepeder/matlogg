@@ -85,7 +85,7 @@ const en = {
   'body.maintTitle': 'Calories you burn',
   'body.maintValue': 'kcal per day, estimated',
   'body.maintHint':
-    'Over the last {days} days you ate {intake} kcal a day on average ({logged} days with food logged), and your weight changed {change} kg a week.',
+    'Over the last {days} days you ate {intake} kcal a day on average ({logged} days fully logged), and your weight changed {change} kg a week.',
   'body.maintLose': 'Eating your goal of {goal} kcal means losing about {kg} kg a week.',
   'body.maintGain': 'Eating your goal of {goal} kcal means gaining about {kg} kg a week.',
   'body.maintHold': 'Your goal of {goal} kcal is about what you burn, so your weight should hold.',
@@ -728,7 +728,7 @@ const nb: Record<MessageKey, string> = {
   'body.maintTitle': 'Kaloriforbruk',
   'body.maintValue': 'kcal per dag, beregnet',
   'body.maintHint':
-    'De siste {days} dagene spiste du i snitt {intake} kcal om dagen ({logged} dager med mat ført), og vekten endret seg {change} kg i uken.',
+    'De siste {days} dagene spiste du i snitt {intake} kcal om dagen ({logged} dager fullt ført), og vekten endret seg {change} kg i uken.',
   'body.maintLose': 'Spiser du målet ditt på {goal} kcal, går du ned omtrent {kg} kg i uken.',
   'body.maintGain': 'Spiser du målet ditt på {goal} kcal, går du opp omtrent {kg} kg i uken.',
   'body.maintHold': 'Målet ditt på {goal} kcal er omtrent det du forbrenner, så vekten bør holde seg.',
