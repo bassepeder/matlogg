@@ -447,7 +447,8 @@ function MaintenanceCard({
             <span className="muted">{t('body.maintValue')}</span>
           </div>
           <p className="maint-goal">{goalLine}</p>
-          {suggestion && Math.abs(suggestion.kcal - goalKcal) >= 25 && (
+          {/* The estimate wobbles by about ±100 kcal. */}
+          {suggestion && Math.abs(suggestion.kcal - goalKcal) >= 150 && (
             <div className="maint-suggest">
               <span>{suggestText}</span>
               <button className="btn secondary" onClick={() => onSetGoal(suggestion.kcal)}>
