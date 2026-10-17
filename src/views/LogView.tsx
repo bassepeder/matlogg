@@ -8,7 +8,7 @@ import { fillMissing } from '../lib/barcode';
 import { mealForTime } from '../lib/dates';
 import { db } from '../lib/db';
 import { foodEmoji } from '../lib/foodEmoji';
-import { useMeals } from '../lib/hooks';
+import { useMeals, useOnce } from '../lib/hooks';
 import { getLang, portionLabel, t } from '../lib/i18n';
 import { isPhoto } from '../lib/image';
 import { apiUrl } from '../lib/lookup';
@@ -104,6 +104,7 @@ export function LogView(props: Props) {
   const [brokenImage, setBrokenImage] = useState<string>();
   const [unitIdx, setUnitIdx] = useState(0);
   const meals = useMeals();
+  const once = useOnce();
   const [meal, setMeal] = useState<MealId>(props.meal ?? mealForTime(new Date(), meals));
   const [ready, setReady] = useState(false);
   // The amount as it was when opened.
@@ -318,17 +319,17 @@ export function LogView(props: Props) {
         )}
 
         {editing && (
-          <button className="btn danger-text wide" onClick={remove}>
+          <button className="btn danger-text wide" onClick={() => once(remove)}>
             {t('log.delete')}
           </button>
         )}
       </main>
 
       <div className="action-bar">
-        <button className="btn primary wide" disabled={grams <= 0} onClick={save}>
+        <button className="btn primary wide" disabled={grams <= 0} onClick={() => once(save)}>
           {editing
             ? t('common.save')
-            : t('log.addButton', { kcal: fmtKcal(amount.kcal), meal: mealInSentence(meal, meals) })}
+            : t('log.addButton', { kcal: fmtKcal(nutrients.kcal), meal: mealInSentence(meal, meals) })}
         </button>
       </div>
     </>

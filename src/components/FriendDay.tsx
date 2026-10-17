@@ -11,6 +11,7 @@ import {
   type FriendEntry,
   type FriendSlot,
 } from '../lib/friends';
+import { useOnce } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { entryNutrients, fmt, fmtKcal, sum } from '../lib/nutrition';
 import { mealInSentence, type Friend, type Meal } from '../lib/types';
@@ -45,6 +46,7 @@ export function FriendDay({
   showImages: boolean;
   onCopied: (ids: number[], meal: string) => void;
 }) {
+  const once = useOnce();
   const day = slot?.day;
   const entries = toEntries(day, date);
 
@@ -71,7 +73,11 @@ export function FriendDay({
   }
 
   const plus = (list: FriendEntry[], meal: { id: string; label: string }, label: string) => (
-    <button className="copy-btn" aria-label={t('friends.copyAria', { name: label })} onClick={() => copy(list, meal)}>
+    <button
+      className="copy-btn"
+      aria-label={t('friends.copyAria', { name: label })}
+      onClick={() => once(() => copy(list, meal))}
+    >
       <Icon name="plus" size={18} />
     </button>
   );
@@ -128,7 +134,7 @@ export function FriendDay({
               })}
             </ul>
             {list.length > 1 && (
-              <button className="add-link secondary" onClick={() => copy(list, meal)}>
+              <button className="add-link secondary" onClick={() => once(() => copy(list, meal))}>
                 <Icon name="copy" size={18} /> {t('friends.copyMeal')}
               </button>
             )}

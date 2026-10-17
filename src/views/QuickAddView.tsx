@@ -4,22 +4,23 @@ import { Segmented, TopBar } from '../components/Layout';
 import { mealForTime } from '../lib/dates';
 import { db } from '../lib/db';
 import { focusOnMount } from '../lib/focus';
-import { useMeals } from '../lib/hooks';
+import { useMeals, useOnce } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { kcalFromMacros, parseNum, toInput } from '../lib/nutrition';
 import { backToDiary } from '../lib/router';
 import { mealInSentence, mealOptions, type Entry, type MealId } from '../lib/types';
 
 export function QuickAddView(props: { date?: string; meal?: MealId; entry?: Entry }) {
-  const e = props.entry;
-  const [name, setName] = useState(e?.name ?? '');
-  const [kcal, setKcal] = useState(toInput(e?.per100.kcal));
-  const [protein, setProtein] = useState(e?.per100.protein ? toInput(e.per100.protein) : '');
-  const [carbs, setCarbs] = useState(e?.per100.carbs ? toInput(e.per100.carbs) : '');
-  const [fat, setFat] = useState(e?.per100.fat ? toInput(e.per100.fat) : '');
+  const entry = props.entry;
+  const [name, setName] = useState(entry?.name ?? '');
+  const [kcal, setKcal] = useState(toInput(entry?.per100.kcal));
+  const [protein, setProtein] = useState(entry?.per100.protein ? toInput(entry.per100.protein) : '');
+  const [carbs, setCarbs] = useState(entry?.per100.carbs ? toInput(entry.per100.carbs) : '');
+  const [fat, setFat] = useState(entry?.per100.fat ? toInput(entry.per100.fat) : '');
   const meals = useMeals();
-  const [meal, setMeal] = useState<MealId>(e?.meal ?? props.meal ?? mealForTime(new Date(), meals));
-  const date = e?.date ?? props.date!;
+  const once = useOnce();
+  const [meal, setMeal] = useState<MealId>(entry?.meal ?? props.meal ?? mealForTime(new Date(), meals));
+  const date = entry?.date ?? props.date!;
 
   const macros = { protein: parseNum(protein), carbs: parseNum(carbs), fat: parseNum(fat) };
   const hasMacros = Object.values(macros).some((v) => v != null);
@@ -121,8 +122,8 @@ export function QuickAddView(props: { date?: string; meal?: MealId; entry?: Entr
         )}
       </main>
       <div className="action-bar">
-        <button className="btn primary wide" disabled={kcalValue == null || negative} onClick={save}>
-          {e ? t('common.save') : t('quick.add', { kcal: kcalValue ?? 0 })}
+        <button className="btn primary wide" disabled={kcalValue == null || negative} onClick={() => once(save)}>
+          {entry ? t('common.save') : t('quick.add', { kcal: kcalValue ?? 0 })}
         </button>
       </div>
     </>

@@ -6,6 +6,7 @@ import { TopBar } from '../components/Layout';
 import { PhotoPicker } from '../components/PhotoPicker';
 import { db, newId } from '../lib/db';
 import { focusOnMount } from '../lib/focus';
+import { useOnce } from '../lib/hooks';
 import { t, type MessageKey } from '../lib/i18n';
 import { isPhoto } from '../lib/image';
 import { readLabel } from '../lib/label';
@@ -87,6 +88,7 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
         },
   );
   const [error, setError] = useState('');
+  const once = useOnce();
   const [info, setInfo] = useState('');
   const proxy = apiUrl();
   const photoRef = useRef<HTMLInputElement>(null);
@@ -368,7 +370,7 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
         )}
       </main>
       <div className="action-bar">
-        <button className="btn primary wide" onClick={save}>
+        <button className="btn primary wide" onClick={() => once(save)}>
           {existing ? t('common.save') : date ? t('food.saveContinue') : t('food.save')}
         </button>
       </div>

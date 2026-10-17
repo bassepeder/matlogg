@@ -4,41 +4,20 @@ import { useEffect, useRef, useState } from 'react';
 import { Thumb } from '../components/FoodRow';
 import { Icon } from '../components/Icon';
 import { IngredientPicker } from '../components/IngredientPicker';
-import { TopBar } from '../components/Layout';
+import { MacroCells, TopBar } from '../components/Layout';
 import { PhotoPicker } from '../components/PhotoPicker';
 import { db, newId } from '../lib/db';
+import { quantityLabel } from '../lib/entries';
 import { focusOnMount } from '../lib/focus';
 import { hasPicture } from '../lib/foodEmoji';
-import { portionLabel, t } from '../lib/i18n';
+import { useOnce } from '../lib/hooks';
+import { t } from '../lib/i18n';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
 import { buildRecipeFood, rawWeight, recipeTotals, recipeWeight } from '../lib/recipe';
 import { back, replace, useConfirmLeave } from '../lib/router';
 import { shareFood } from '../lib/share';
-import type { Ingredient, Nutrients } from '../lib/types';
+import type { Ingredient } from '../lib/types';
 import { logPath } from './AddView';
-
-function MacroRow({ n }: { n: Nutrients }) {
-  return (
-    <div className="totals">
-      <div>
-        <strong>{fmtKcal(n.kcal)}</strong>
-        <span>{t('macro.kcalShort')}</span>
-      </div>
-      <div className="protein">
-        <strong>{fmt(n.protein)}</strong>
-        <span>{t('macro.proteinShort')}</span>
-      </div>
-      <div className="carbs">
-        <strong>{fmt(n.carbs)}</strong>
-        <span>{t('macro.carbsShort')}</span>
-      </div>
-      <div className="fat">
-        <strong>{fmt(n.fat)}</strong>
-        <span>{t('macro.fatShort')}</span>
-      </div>
-    </div>
-  );
-}
 
 type Picker = { mode: 'add' } | { mode: 'edit'; index: number } | null;
 
@@ -54,6 +33,7 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
   const [image, setImage] = useState<string>();
   const [picker, setPicker] = useState<Picker>(null);
   const [error, setError] = useState('');
+  const once = useOnce();
   const [info, setInfo] = useState('');
 
   useEffect(() => {
@@ -230,7 +210,7 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
       </main>
 
       <div className="action-bar">
-        <button className="btn primary wide" onClick={save}>
+        <button className="btn primary wide" onClick={() => once(save)}>
           {existing ? t('common.save') : date ? t('food.saveContinue') : t('recipe.save')}
         </button>
       </div>

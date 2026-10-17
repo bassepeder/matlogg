@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { todayISO } from './dates';
 import { DEFAULT_SETTINGS, getSettings } from './db';
@@ -37,6 +37,20 @@ export function useToday(): string {
     };
   }, []);
   return today;
+}
+
+// a second tap before the first save is done would save twice
+export function useOnce(): (work: () => Promise<unknown>) => Promise<void> {
+  const busy = useRef(false);
+  return async (work) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await work();
+    } finally {
+      busy.current = false;
+    }
+  };
 }
 
 export function useMatvaretabellen(): { table?: MvtTable; error?: string } {

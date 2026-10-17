@@ -17,16 +17,14 @@ import { enterDemo, isDemo } from '../lib/demo';
 import { amountLabel, entryTitle, groupEntries } from '../lib/entries';
 import { hasPicture } from '../lib/foodEmoji';
 import { LOGGED_DAYS, loggedDates, setPerson, sharedStreak, sharedWindow, toEntries } from '../lib/friends';
-import { mealsOf, useSettingsState, useToday } from '../lib/hooks';
+import { useOnce, useSettingsState, useToday } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
 import { MFP_FOOD_ID } from '../lib/mfp';
 import { entryNutrients, fmt, fmtKcal, goalsOn, sum } from '../lib/nutrition';
 import { closeAndReplace, push, replace } from '../lib/router';
-import { mealLabel, type Entry, type MealId } from '../lib/types';
+import { mealLabel, mealsOf, type Entry, type MealId } from '../lib/types';
 import { mealSignature, usualMeal, usualNames } from '../lib/usual';
-
-export { amountLabel, entryTitle, groupEntries } from '../lib/entries';
 
 // imported MyFitnessPal meals are only totals
 const canLogAgain = (e: Entry) => e.foodId !== MFP_FOOD_ID;
@@ -56,6 +54,7 @@ export function DiaryView({ date }: { date: string }) {
   const totals = sum(parts);
   const isToday = date === todayISO();
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const once = useOnce();
   const yesterday = useLiveQuery(
     () => db.entries.where('date').equals(addDays(date, -1)).filter(canLogAgain).sortBy('createdAt'),
     [date],
@@ -384,7 +383,7 @@ export function DiaryView({ date }: { date: string }) {
                   <Icon name="plus" size={18} /> {t('diary.addFood')}
                 </button>
                 {showUsual && (
-                  <button className="add-link secondary" onClick={() => copyEntries(usual.entries, date)}>
+                  <button className="add-link secondary" onClick={() => once(() => copyEntries(usual.entries, date))}>
                     <Icon name="bolt" size={18} />{' '}
                     {t('diary.usual', {
                       names: usualNames(usual.entries),
@@ -393,7 +392,7 @@ export function DiaryView({ date }: { date: string }) {
                   </button>
                 )}
                 {sameAsYesterday.length > 0 && (
-                  <button className="add-link secondary" onClick={() => copyEntries(sameAsYesterday, date)}>
+                  <button className="add-link secondary" onClick={() => once(() => copyEntries(sameAsYesterday, date))}>
                     <Icon name="copy" size={18} />{' '}
                     {t('diary.copyYesterday', {
                       count: sameAsYesterday.length,
