@@ -1,10 +1,9 @@
 import { addDays, fromISODate, todayISO } from './dates';
 import { locale, t } from './i18n';
 
-// There's one record per day, keyed by date, so logging the same day again edits it.
 export const METRICS = ['weight', 'fat', 'waist', 'hips', 'chest', 'neck', 'arm', 'thigh'] as const;
 export type BodyMetric = (typeof METRICS)[number];
-export type Measure = Exclude<BodyMetric, 'weight'>;
+type Measure = Exclude<BodyMetric, 'weight'>;
 export const MEASURES = METRICS.filter((m): m is Measure => m !== 'weight');
 
 export type BodyEntry = { date: string; note?: string; updatedAt: number } & Partial<Record<BodyMetric, number>>;
@@ -20,7 +19,7 @@ export const METRIC_UNIT: Record<BodyMetric, 'kg' | '%' | 'cm'> = {
   thigh: 'cm',
 };
 
-// Anything outside these ranges is a typo, like a missing decimal or kg typed as cm.
+// anything outside these is a typo, like a missing decimal
 const METRIC_RANGE: Record<BodyMetric, [number, number]> = {
   weight: [20, 400],
   fat: [2, 75],
@@ -51,8 +50,7 @@ export function dayDiff(from: string, to: string): number {
 
 const byDate = (a: { date: string }, b: { date: string }) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 
-// How much of each day's weight goes into the trend. About the last two weeks count.
-export const TREND_ALPHA = 0.1;
+const TREND_ALPHA = 0.1;
 
 export interface TrendPoint {
   date: string;
@@ -60,8 +58,6 @@ export interface TrendPoint {
   weight?: number;
 }
 
-// EMA, one point per day, gaps filled in on a straight line. Starts from the first week's
-// average. A single odd first weigh-in skewed the maintenance estimate.
 export function weightTrend(entries: BodyEntry[]): TrendPoint[] {
   const weighed = entries.filter((e) => hasValue(e, 'weight')).sort(byDate) as (BodyEntry & { weight: number })[];
   if (!weighed.length) return [];
@@ -82,7 +78,7 @@ export function weightTrend(entries: BodyEntry[]): TrendPoint[] {
   return out;
 }
 
-// After the last weigh-in the trend just holds its last value.
+// flat after the last weigh-in
 export function trendAt(series: TrendPoint[], date: string): number | undefined {
   if (!series.length || date < series[0].date) return undefined;
   const i = dayDiff(series[0].date, date);
@@ -203,14 +199,12 @@ export interface CalorieSuggestion {
 
 const LOWEST_SUGGESTION = 1200;
 
-// Aims for half a kilo a week down or a quarter up, rounded to 50 kcal and never under 1200.
 export function suggestCalories(maintenance: number, direction: -1 | 0 | 1): CalorieSuggestion {
   const wanted = direction < 0 ? -0.5 : direction > 0 ? 0.25 : 0;
   const kcal = Math.max(LOWEST_SUGGESTION, Math.round((maintenance + (wanted * KCAL_PER_KG) / 7) / 50) * 50);
   return { kcal, weekly: direction === 0 ? 0 : weeklyChangeAt(kcal, maintenance) };
 }
 
-// Returns 0 when the trend is within half a kilo of the goal.
 export function goalDirection(trend: number, goalWeight: number): -1 | 0 | 1 {
   return Math.abs(goalWeight - trend) < 0.5 ? 0 : goalWeight < trend ? -1 : 1;
 }
@@ -242,7 +236,7 @@ export function previousValue(entries: BodyEntry[], date: string, metric: BodyMe
   return best;
 }
 
-// When two devices have a record for the same day, the one edited last wins.
+// last edit wins
 export function mergeBody(local: BodyEntry[], incoming: BodyEntry[]): { put: BodyEntry[]; skipped: number } {
   const have = new Map(local.map((e) => [e.date, e]));
   const put: BodyEntry[] = [];
@@ -271,7 +265,7 @@ function nf(min: number, max: number, signed = false): Intl.NumberFormat {
   return f;
 }
 
-// Weight always gets one decimal so a column of weights lines up.
+// Weight always gets one decimal, for columns that line up.
 export function fmtMetric(metric: BodyMetric, value: number): string {
   return metric === 'weight' ? nf(1, 1).format(value) : nf(0, 1).format(value);
 }
