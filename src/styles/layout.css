@@ -128,6 +128,10 @@
   margin: 0 auto;
   padding: 16px 16px calc(12px + var(--safe-b));
   background: linear-gradient(transparent, var(--bg) 28%);
+
+  .notice {
+    margin-bottom: 8px;
+  }
 }
 
 .keyboard-open .bottom-nav,

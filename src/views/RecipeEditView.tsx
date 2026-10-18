@@ -201,7 +201,6 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
           </>
         )}
 
-        {error && <p className="notice error">{error}</p>}
         {existing && (
           <button className="btn danger-text wide" onClick={remove}>
             {t('recipe.delete')}
@@ -210,6 +209,11 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
       </main>
 
       <div className="action-bar">
+        {error && (
+          <p className="notice error" role="alert">
+            {error}
+          </p>
+        )}
         <button className="btn primary wide" onClick={() => once(save)}>
           {existing ? t('common.save') : date ? t('food.saveContinue') : t('recipe.save')}
         </button>
