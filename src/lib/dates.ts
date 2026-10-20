@@ -17,7 +17,7 @@ export function fromISODate(s: string): Date {
 }
 
 export function isISODate(s: string | undefined): s is string {
-  return !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(fromISODate(s).getTime());
+  return !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && toISODate(fromISODate(s)) === s;
 }
 
 export function addDays(iso: string, days: number): string {
