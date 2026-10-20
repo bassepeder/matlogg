@@ -169,6 +169,8 @@ export function FoodEditView({ id, query }: { id?: string; query: URLSearchParam
     const name = f.name.trim();
     const kcal = parseNum(f.kcal) ?? (estimate > 0 ? estimate : undefined);
     if (!name) return setError(t('food.errName'));
+    const amounts = [...FIELDS.map((x) => x.key), 'servingGrams', 'packageGrams'] as const;
+    if (amounts.some((k) => f[k].trim() && !(parseNum(f[k])! >= 0))) return setError(t('food.errNumbers'));
     if (kcal == null) return setError(t('food.errKcal'));
     const ean = f.ean.replace(/\D/g, '') || undefined;
     // A barcode can only belong to one food.

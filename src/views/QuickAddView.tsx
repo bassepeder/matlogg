@@ -25,10 +25,10 @@ export function QuickAddView(props: { date?: string; meal?: MealId; entry?: Entr
   const macros = { protein: parseNum(protein), carbs: parseNum(carbs), fat: parseNum(fat) };
   const hasMacros = Object.values(macros).some((v) => v != null);
   const kcalValue = parseNum(kcal) ?? (hasMacros ? Math.round(kcalFromMacros(macros)) : undefined);
-  const negative = kcalValue != null && kcalValue < 0;
+  const negative = [kcalValue, ...Object.values(macros)].some((v) => v != null && v < 0);
 
   async function save() {
-    if (kcalValue == null || kcalValue < 0) return;
+    if (kcalValue == null || negative) return;
     const record: Entry = {
       date,
       meal,
