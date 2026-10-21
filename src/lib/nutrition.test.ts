@@ -33,6 +33,8 @@ describe('parseNum', () => {
   it('returns undefined for empty or invalid input', () => {
     expect(parseNum('')).toBeUndefined();
     expect(parseNum('abc')).toBeUndefined();
+    expect(parseNum('1e3')).toBeUndefined();
+    expect(parseNum('0x10')).toBeUndefined();
     expect(parseNum(null)).toBeUndefined();
   });
 });

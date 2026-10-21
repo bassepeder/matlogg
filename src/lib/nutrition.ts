@@ -47,9 +47,7 @@ export function kcalFromMacros(n: { protein?: number; carbs?: number; fat?: numb
 export function parseNum(input: string | null | undefined): number | undefined {
   if (input == null) return undefined;
   const s = input.trim().replace(/\s/g, '').replace(',', '.');
-  if (s === '') return undefined;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : undefined;
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : undefined;
 }
 
 export function carbsFromRest(g: Pick<Goals, 'kcal' | 'protein' | 'fat'>): number {
