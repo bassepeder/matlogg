@@ -3,6 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { processing, ultraMarkers } from './processing';
 
 // The product examples come from Trygg Mat's articles.
+describe('negated hardening', () => {
+  it('does not count oil that says it is not hardened', () => {
+    expect(ultraMarkers('Vegetabilsk olje (uherdet)')).toEqual([]);
+    expect(ultraMarkers('ikke herdet fett')).toEqual([]);
+    expect(ultraMarkers('non-hydrogenated palm oil')).toEqual([]);
+    expect(ultraMarkers('delvis herdet fett')).toEqual(['herdet']);
+  });
+});
+
 describe('ultra-processed or not', () => {
   it('keeps ketchup made from tomato purée, sugar and vinegar clean', () => {
     expect(processing('Tomatpurè (80%), sukker, eddik, salt, krydderekstrakt.')).toEqual({ ultra: false, markers: [] });

@@ -135,9 +135,9 @@ const WORDS = [
   'ekstrudert',
   'extruded',
   // Hardened oils
-  'herdet',
-  'hydrogenated',
-  'hydrogenert',
+  '(?<!u|ikke[ -])herdet',
+  '(?<!non[ -]?|un|not )hydrogenated',
+  '(?<!u|ikke[ -])hydrogenert',
   'omestret',
   'interesterified',
 ];
