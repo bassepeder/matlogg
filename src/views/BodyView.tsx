@@ -235,7 +235,7 @@ function TrendCard({
   onGoal: () => void;
 }) {
   const last = series[series.length - 1];
-  const rate = weeklyRate(series);
+  const rate = weeklyRate(series, today);
   const goal = body.goalWeight;
   const start = body.goalStart ?? series[0].trend;
   const progress = goal != null ? goalProgress(last.trend, goal, start, rate, today) : null;

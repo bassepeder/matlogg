@@ -66,15 +66,24 @@ describe('weightTrend', () => {
 });
 
 describe('weeklyRate', () => {
+  const rateOf = (entries: BodyEntry[]) => weeklyRate(weightTrend(entries), entries.at(-1)!.date);
+
   it('follows a steady loss from the start', () => {
-    expect(weeklyRate(weightTrend(ramp(21, 0.1)))).toBeCloseTo(-0.7);
-    expect(weeklyRate(weightTrend(ramp(60, 0.1)))).toBeCloseTo(-0.7);
+    expect(rateOf(ramp(21, 0.1))).toBeCloseTo(-0.7);
+    expect(rateOf(ramp(60, 0.1))).toBeCloseTo(-0.7);
+  });
+
+  it('is unknown once the last weigh-in is over two weeks old', () => {
+    const entries = ramp(30, 0.1);
+    const last = entries.at(-1)!.date;
+    expect(weeklyRate(weightTrend(entries), addDays(last, 14))).toBeCloseTo(-0.7);
+    expect(weeklyRate(weightTrend(entries), addDays(last, 15))).toBeNull();
   });
 
   it('needs three weeks and eight weigh-ins', () => {
-    expect(weeklyRate(weightTrend(ramp(20, 0.1)))).toBeNull();
-    expect(weeklyRate(weightTrend(ramp(60, 0.1, 4)))).toBeNull();
-    expect(weeklyRate(weightTrend(ramp(60, 0.1, 3)))).toBeCloseTo(-0.7);
+    expect(rateOf(ramp(20, 0.1))).toBeNull();
+    expect(rateOf(ramp(60, 0.1, 4))).toBeNull();
+    expect(rateOf(ramp(60, 0.1, 3))).toBeCloseTo(-0.7);
   });
 });
 

@@ -106,9 +106,10 @@ function fitWeight(series: TrendPoint[], end: string): { start: string; kgPerDay
   return { start, kgPerDay: sxy / sxx };
 }
 
-// In kg per week.
-export function weeklyRate(series: TrendPoint[]): number | null {
-  const fit = series.length ? fitWeight(series, series[series.length - 1].date) : null;
+// kg/week. null once the last weigh-in is over two weeks old
+export function weeklyRate(series: TrendPoint[], today: string): number | null {
+  const last = series.at(-1)?.date;
+  const fit = last && dayDiff(last, today) <= 14 ? fitWeight(series, last) : null;
   return fit && fit.kgPerDay * 7;
 }
 

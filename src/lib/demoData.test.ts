@@ -55,7 +55,7 @@ describe('demo data', () => {
       )?.entries.map((e) => e.name),
     ).toEqual(['Havregryn Lettkokte, 1.2kg', 'Lettmelk 1,0% 1l Tine', 'Banan']);
     const series = weightTrend(demo.body);
-    expect(weeklyRate(series)!).toBeLessThan(-0.1);
+    expect(weeklyRate(series, today)!).toBeLessThan(-0.1);
     expect(goalDirection(series.at(-1)!.trend, demo.settings.body!.goalWeight!)).toBe(-1);
     const burned = estimateMaintenance(series, kcalByDay, today)!;
     expect(burned.kcal).toBeGreaterThan(2000);
