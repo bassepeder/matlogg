@@ -16,7 +16,7 @@ function weekdays(): string[] {
 export function TrainingSettings({ goals }: { goals: Goals }) {
   const training = goals.training;
   const [draft, setDraft] = useState<string | null>(null);
-  const save = (next: Training | undefined) => saveGoals({ ...goals, training: next });
+  const save = (next: Training | undefined) => saveGoals({ training: next });
 
   const toggleDay = (day: number) => {
     if (!training) return;

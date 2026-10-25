@@ -41,18 +41,26 @@ export async function getSettings(): Promise<Settings> {
   return { ...DEFAULT_SETTINGS, ...stored, goals: { ...DEFAULT_SETTINGS.goals, ...stored?.goals } };
 }
 
+// Two overlapping saves would undo each other.
 export async function saveSettings(patch: Partial<Omit<Settings, 'id'>>): Promise<void> {
-  const current = await getSettings();
-  await db.settings.put({ ...current, ...patch, id: 'app' });
+  await db.transaction('rw', db.settings, async () => {
+    const current = await getSettings();
+    await db.settings.put({ ...current, ...patch, id: 'app' });
+  });
 }
 
 // Earlier days with something logged keep the goals they had.
-export async function saveGoals(goals: Goals, today = todayISO()): Promise<void> {
-  const s = await getSettings();
-  const past = s.pastGoals ?? [];
-  const yesterday = addDays(today, -1);
-  const keep = past.at(-1)?.until !== yesterday && (await db.entries.where('date').below(today).count()) > 0;
-  await saveSettings({ goals, pastGoals: keep ? [...past, { until: yesterday, goals: s.goals }] : s.pastGoals });
+export async function saveGoals(patch: Partial<Goals>, today = todayISO()): Promise<void> {
+  await db.transaction('rw', db.settings, db.entries, async () => {
+    const s = await getSettings();
+    const past = s.pastGoals ?? [];
+    const yesterday = addDays(today, -1);
+    const keep = past.at(-1)?.until !== yesterday && (await db.entries.where('date').below(today).count()) > 0;
+    await saveSettings({
+      goals: { ...s.goals, ...patch },
+      pastGoals: keep ? [...past, { until: yesterday, goals: s.goals }] : s.pastGoals,
+    });
+  });
 }
 
 // A product is saved as soon as it's opened from search (the log screen needs it), but it

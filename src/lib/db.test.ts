@@ -171,6 +171,11 @@ describe('saveGoals', () => {
     ]);
   });
 
+  it('keeps both changes when two saves overlap', async () => {
+    await Promise.all([saveGoals({ kcal: 1800 }, '2026-12-05'), saveGoals({ protein: 150 }, '2026-12-05')]);
+    expect(await getSettings()).toMatchObject({ goals: { kcal: 1800, protein: 150 } });
+  });
+
   it('keeps nothing when no earlier day has entries', async () => {
     await db.entries.add({ ...entry('a'), date: '2026-12-05' });
     await saveGoals(goals(1800), '2026-12-05');

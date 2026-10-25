@@ -88,14 +88,13 @@ function GoalsCard({ goals }: { goals: Goals }) {
     const n = parseNum(text);
     return n != null && n >= 0 ? n : fallback;
   };
-  const toGoals = (x: GoalForm): Goals => {
+  const toGoals = (x: GoalForm): Pick<Goals, 'kcal' | 'protein' | 'fat' | 'carbs' | 'carbsAuto'> => {
     const next = {
       kcal: valid(x.kcal, goals.kcal) || goals.kcal,
       protein: valid(x.protein, goals.protein),
       fat: valid(x.fat, goals.fat),
     };
     return {
-      ...goals,
       ...next,
       carbs: x.carbsAuto ? carbsFromRest(next) : valid(x.carbs, goals.carbs),
       carbsAuto: x.carbsAuto,
@@ -104,7 +103,7 @@ function GoalsCard({ goals }: { goals: Goals }) {
 
   async function commit(x: GoalForm) {
     const next = toGoals(x);
-    const changed = (Object.keys(next) as (keyof Goals)[]).some(
+    const changed = (Object.keys(next) as (keyof typeof next)[]).some(
       (k) => next[k] !== (k === 'carbsAuto' ? !!goals.carbsAuto : goals[k]),
     );
     if (changed) await saveGoals(next);
@@ -213,12 +212,10 @@ function ExtraGoalsCard({ goals }: { goals: Goals }) {
     const draft = drafts[key];
     if (draft == null) return;
     const n = parseNum(draft);
-    const next = { ...goals };
-    if (draft.trim() === '' || n === 0) delete next[key];
-    else if (n != null && n > 0) next[key] = n;
+    const value = draft.trim() === '' || n === 0 ? undefined : n != null && n > 0 ? n : goals[key];
     setDrafts({ ...drafts, [key]: undefined });
-    if (next[key] === goals[key]) return;
-    await saveGoals(next);
+    if (value === goals[key]) return;
+    await saveGoals({ [key]: value });
     setSaved(true);
   }
 

@@ -171,7 +171,7 @@ export function BodyView() {
               today={today}
               goalKcal={goals.kcal}
               goalWeight={body.goalWeight}
-              onSetGoal={(kcal) => saveGoals({ ...(settings ?? DEFAULT_SETTINGS).goals, kcal })}
+              onSetGoal={(kcal) => saveGoals({ kcal })}
             />
             <MeasuresCard
               entries={list}
