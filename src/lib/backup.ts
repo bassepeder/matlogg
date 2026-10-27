@@ -44,11 +44,7 @@ export function parseBackup(text: string): Backup {
 // Entry ids are local counters.
 const contentKey = (e: Entry) => [e.date, e.meal, e.foodId, e.name, e.grams, e.createdAt].join('|');
 
-// Entries are matched by content and never overwritten. For foods, and for weigh-ins on the
-// same day, the most recent edit wins.
-//
-// Only a restore takes the file's recovery code and share identity. Merging them would send
-// this diary to whoever made the file.
+// Merging the recovery code, share identity or Claude connection would send this diary to whoever made the file.
 export async function importBackup(
   backup: Backup,
   trusted = false,
@@ -68,10 +64,10 @@ export async function importBackup(
     const mine = await db.settings.get('app');
     // A file's settings are only used on a device without a diary.
     if (trusted || !mine || !hadDiary) {
-      const keys = { backup: mine?.backup, share: mine?.share, friends: mine?.friends };
+      const keys = { backup: mine?.backup, share: mine?.share, friends: mine?.friends, claude: mine?.claude };
       await db.settings.bulkPut(backup.settings.map((s) => (trusted ? s : { ...s, ...keys })));
     } else {
-      const meals = mine.meals?.length ? mine.meals : DEFAULT_MEALS;
+      const meals = mealsOf(mine);
       const theirs = backup.settings.find((s) => s.id === 'app')?.meals ?? [];
       const used = new Set(fresh.map((e) => e.meal));
       const missing = theirs.filter((m) => used.has(m.id) && !meals.some((x) => x.id === m.id));

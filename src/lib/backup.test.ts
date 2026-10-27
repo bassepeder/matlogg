@@ -60,10 +60,16 @@ describe('restoring a backup', () => {
       backup: { code: 'THEIRS', created: 2 },
       share: share('theirs'),
       friends: [{ feed: 'f', key: 'k', name: 'Them' }],
+      claude: { token: 'theirs' },
     };
     await db.settings.put(mine);
     await importBackup(backup([], [], [theirs]));
-    expect(await db.settings.get('app')).toEqual({ ...mine, goals: theirs.goals, friends: undefined });
+    expect(await db.settings.get('app')).toEqual({
+      ...mine,
+      goals: theirs.goals,
+      friends: undefined,
+      claude: undefined,
+    });
 
     await importBackup(backup([], [], [theirs]), true);
     expect(await db.settings.get('app')).toEqual(theirs);
