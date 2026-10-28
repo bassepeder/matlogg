@@ -77,12 +77,15 @@ export async function open(key: string, sealed: string): Promise<Backup | null> 
   }
 }
 
-// The user's own photos are too big to back up. If one replaced a product picture, back up the
-// product picture.
+// The user's own photos are too big to back up.
 export function withoutPhotos(backup: Backup): Backup {
   return {
     ...backup,
-    foods: backup.foods.map((f) => (isPhoto(f.image) ? { ...f, image: f.productImage, productImage: undefined } : f)),
+    foods: backup.foods.map((food) => {
+      const f = isPhoto(food.image) ? { ...food, image: food.productImage, productImage: undefined } : food;
+      if (!f.ingredients?.some((i) => isPhoto(i.image))) return f;
+      return { ...f, ingredients: f.ingredients.map((i) => (isPhoto(i.image) ? { ...i, image: undefined } : i)) };
+    }),
   };
 }
 

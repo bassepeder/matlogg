@@ -99,6 +99,20 @@ describe('photos', () => {
     expect(JSON.stringify(out)).not.toContain('data:image');
   });
 
+  it('are left out of recipe ingredients too', () => {
+    const ingredient = { foodId: 'custom:1', name: 'Grøt', grams: 100, per100 };
+    const recipe = {
+      ...foods[0],
+      image: undefined,
+      ingredients: [
+        { ...ingredient, image: photo },
+        { ...ingredient, image: url },
+      ],
+    };
+    const out = withoutPhotos({ ...backup, foods: [recipe] });
+    expect(out.foods[0].ingredients!.map((i) => i.image)).toEqual([undefined, url]);
+  });
+
   it('fall back to the product picture', () => {
     const scanned = [
       { id: 'ean:2', source: 'vetduat' as const, name: 'Skyr', per100, image: photo, productImage: url },
