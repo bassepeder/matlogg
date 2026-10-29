@@ -11,6 +11,7 @@ import {
 } from '../lib/autobackup';
 import { agoLabel } from '../lib/friends';
 import { t } from '../lib/i18n';
+import { copyText } from '../lib/share';
 import type { Settings } from '../lib/types';
 import { Icon } from './Icon';
 
@@ -65,7 +66,7 @@ export function BackupSettings({ settings, available }: { settings: Settings; av
 
   async function copy() {
     if (!code) return;
-    await navigator.clipboard?.writeText(formatCode(code)).catch(() => undefined);
+    if (!(await copyText(formatCode(code)))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }

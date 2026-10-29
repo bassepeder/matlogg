@@ -164,6 +164,14 @@ export async function shareFood(food: Food): Promise<boolean> {
   } catch (e) {
     if ((e as Error).name === 'AbortError') return false;
   }
-  await navigator.clipboard?.writeText(url).catch(() => undefined);
-  return true;
+  return copyText(url);
+}
+
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
 }

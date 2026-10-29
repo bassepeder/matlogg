@@ -3,10 +3,10 @@ import { db, getSettings, saveSettings } from './db';
 import { isDemo } from './demo';
 import { t } from './i18n';
 import { apiUrl } from './lookup';
-import { goalsOn, OPTIONAL } from './nutrition';
-import { cleanImage, cleanNutrients, decodeFood, encodeFood, saveSharedFood } from './share';
+import { goalsOn, OPTIONAL_NUTRIENTS } from './nutrition';
+import { cleanImage, cleanNutrients, copyText, decodeFood, encodeFood, saveSharedFood } from './share';
 import type { Entry, Food, Friend, Goals, Meal, MealId, Nutrients, ShareIdentity } from './types';
-import { builtInMealLabel, DEFAULT_MEALS, isBuiltInMeal, mealLabel } from './types';
+import { builtInMealLabel, isBuiltInMeal, mealLabel, mealsOf } from './types';
 
 // The encryption key only lives in the link.
 
@@ -589,8 +589,7 @@ export async function sendLink(id: ShareIdentity): Promise<boolean> {
   } catch (e) {
     if ((e as Error).name === 'AbortError') return false;
   }
-  await navigator.clipboard?.writeText(`${text}: ${url}`).catch(() => undefined);
-  return true;
+  return copyText(`${text}: ${url}`);
 }
 
 let started = false;

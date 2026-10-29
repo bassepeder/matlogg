@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { connectClaude, connectorUrl, disconnectClaude, shareFoods } from '../lib/claude';
 import { t } from '../lib/i18n';
+import { copyText } from '../lib/share';
 import type { Settings } from '../lib/types';
 import { Icon } from './Icon';
 
@@ -33,7 +34,7 @@ export function ClaudeSettings({ settings }: { settings: Settings }) {
 
   async function copy() {
     if (!token) return;
-    await navigator.clipboard?.writeText(connectorUrl(token)).catch(() => undefined);
+    if (!(await copyText(connectorUrl(token)))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
