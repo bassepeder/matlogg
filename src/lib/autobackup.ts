@@ -142,18 +142,18 @@ function hash(text: string): string {
 
 let running: Promise<'done' | 'unchanged' | 'off'> | null = null;
 
-// Does nothing if nothing has changed. Throws if the upload fails.
-export function backupNow(): Promise<'done' | 'unchanged' | 'off'> {
+// `code` is for the first backup, before the code is in the settings.
+export function backupNow(code?: string): Promise<'done' | 'unchanged' | 'off'> {
   if (isDemo()) return Promise.resolve('off'); // example data is never backed up
   running ??= (async () => {
     try {
-      const settings = await getSettings();
+      code ??= (await getSettings()).backup?.code;
       const proxy = apiUrl();
-      if (!settings.backup || !proxy) return 'off';
+      if (!code || !proxy) return 'off';
       const backup = withoutPhotos(await collectBackup());
       const fingerprint = hash(JSON.stringify({ ...backup, exportedAt: '' }));
       if (fingerprint === read(HASH_KEY)) return 'unchanged';
-      const id = await identityOf(settings.backup.code);
+      const id = await identityOf(code);
       await putSealed(proxy, id, SLOT, await seal(id.key, backup));
       write(HASH_KEY, fingerprint);
       write(AT_KEY, String(Date.now()));
@@ -168,14 +168,10 @@ export function backupNow(): Promise<'done' | 'unchanged' | 'off'> {
 export async function turnOnBackup(): Promise<string> {
   const had = (await getSettings()).backup;
   const code = had?.code ?? newCode();
-  await saveSettings({ backup: had ?? { code, created: Date.now() } });
   write(HASH_KEY, null);
-  try {
-    await backupNow();
-  } catch (e) {
-    await saveSettings({ backup: undefined });
-    throw e;
-  }
+  // The code is only shown once a backup exists under it.
+  await backupNow(code);
+  if (!had) await saveSettings({ backup: { code, created: Date.now() } });
   return code;
 }
 
