@@ -9,6 +9,7 @@ import {
   turnOffBackup,
   turnOnBackup,
 } from '../lib/autobackup';
+import { db } from '../lib/db';
 import { agoLabel } from '../lib/friends';
 import { t } from '../lib/i18n';
 import { copyText } from '../lib/share';
@@ -58,6 +59,7 @@ export function BackupSettings({ settings, available }: { settings: Settings; av
   const restore = (e: FormEvent) => {
     e.preventDefault();
     void run('restore', async () => {
+      if ((await db.entries.count()) > 0 && !confirm(t('backup.restoreConfirm'))) return;
       const r = await restoreFromCode(entered);
       setEntered('');
       return t('backup.restored', { date: r.exportedAt.slice(0, 10), added: r.added, skipped: r.skipped });

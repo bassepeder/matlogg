@@ -214,6 +214,8 @@ const en = {
   'backup.restorePlaceholder': 'Recovery code',
   'backup.restore': 'Restore',
   'backup.restoring': 'Restoring…',
+  'backup.restoreConfirm':
+    'This phone already has a diary. Restoring adds the days from the backup to it, and replaces your goals, meals, friends and other settings with the ones in the backup. Restore?',
   'backup.restored': 'Restored the backup from {date}: {added} entries added, {skipped} already here.',
   'backup.badCode': 'That is not a recovery code. It has 32 letters and digits.',
   'backup.notFound': 'No backup was found for that code.',
@@ -859,6 +861,8 @@ const nb: Record<MessageKey, string> = {
   'backup.restorePlaceholder': 'Gjenopprettingskode',
   'backup.restore': 'Gjenopprett',
   'backup.restoring': 'Gjenoppretter…',
+  'backup.restoreConfirm':
+    'Denne telefonen har allerede en dagbok. Gjenoppretting legger til dagene fra sikkerhetskopien, og bytter ut målene, måltidene, vennene og de andre innstillingene dine med dem i kopien. Vil du gjenopprette?',
   'backup.restored': 'Gjenopprettet sikkerhetskopien fra {date}: {added} føringer lagt til, {skipped} fantes fra før.',
   'backup.badCode': 'Dette er ikke en gjenopprettingskode. Den har 32 bokstaver og tall.',
   'backup.notFound': 'Fant ingen sikkerhetskopi for den koden.',
