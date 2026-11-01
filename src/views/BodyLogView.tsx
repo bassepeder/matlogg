@@ -102,7 +102,11 @@ export function BodyLogView({ date: initial }: { date?: string }) {
     }
     const note = form.note.trim();
     if (note) record.note = note;
-    await db.body.put(record);
+    await db.transaction('rw', db.body, async () => {
+      // an opened weigh-in that got a new date is moved, not copied
+      if (loadedDate && loadedDate !== date) await db.body.delete(loadedDate);
+      await db.body.put(record);
+    });
     backToBody();
   }
 
