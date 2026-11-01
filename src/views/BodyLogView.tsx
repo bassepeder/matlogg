@@ -74,7 +74,7 @@ export function BodyLogView({ date: initial }: { date?: string }) {
     BodyMetric,
     number | undefined
   >;
-  const wrong = METRICS.find((m) => values[m] != null && !inRange(m, values[m]!));
+  const wrong = METRICS.find((m) => form[m].trim() && !(values[m] != null && inRange(m, values[m])));
   const canSave = METRICS.some((m) => values[m] != null) && !wrong;
   const prev = entries ? previousValue(entries, date, 'weight') : undefined;
   const weight = values.weight;

@@ -620,10 +620,11 @@ function GoalSheet({ body, trend, onClose }: { body: BodySettings; trend?: numbe
   const [height, setHeight] = useState(toInput(body.height));
   const g = parseNum(goal);
   const h = parseNum(height);
+  // text that isn't a number is an error, not an empty field
   const bad =
-    g != null && !inRange('weight', g)
+    goal.trim() && !(g != null && inRange('weight', g))
       ? metricLabel('weight')
-      : h != null && (h < 100 || h > 250)
+      : height.trim() && !(h != null && h >= 100 && h <= 250)
         ? t('body.height')
         : null;
 
