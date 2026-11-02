@@ -14,7 +14,11 @@ export function rangeStart(range: Range, today: string, first?: string): string 
     return first && first < month ? first : month;
   }
   const d = fromISODate(today);
+  const day = d.getDate();
+  // 31 March minus a month lands in March again.
+  d.setDate(1);
   d.setMonth(d.getMonth() - { '1m': 1, '3m': 3, '6m': 6, '1y': 12 }[range]);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
   return toISODate(d);
 }
 
