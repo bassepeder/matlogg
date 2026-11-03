@@ -1,0 +1,10 @@
+/* The cascade follows this order: later files win over earlier ones. */
+@import './styles/base.css';
+@import './styles/layout.css';
+@import './styles/components.css';
+@import './styles/diary.css';
+@import './styles/search.css';
+@import './styles/week.css';
+@import './styles/body.css';
+@import './styles/settings.css';
+@import './styles/friends.css';
