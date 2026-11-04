@@ -8,6 +8,10 @@ let restoring: ResizeObserver | undefined;
 // set while a form has unsaved changes
 let blocker: { index: number; ask: () => boolean } | null = null;
 
+export function hasUnsavedChanges(): boolean {
+  return blocker != null;
+}
+
 function currentPath(): string {
   return location.hash.replace(/^#/, '') || '/';
 }
