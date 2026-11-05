@@ -1,0 +1,167 @@
+import { getLang, t } from './i18n';
+
+export type MealId = string;
+
+// Built-in meals have no name until renamed, so they follow the app language.
+export interface Meal {
+  id: MealId;
+  name?: string;
+}
+
+const BUILT_IN = ['breakfast', 'lunch', 'dinner', 'snacks'] as const;
+type BuiltInMeal = (typeof BUILT_IN)[number];
+
+export const DEFAULT_MEALS: Meal[] = BUILT_IN.map((id) => ({ id }));
+
+export function isBuiltInMeal(id: MealId): id is BuiltInMeal {
+  return (BUILT_IN as readonly string[]).includes(id);
+}
+
+export function builtInMealLabel(id: BuiltInMeal): string {
+  return t(`meal.${id}`);
+}
+
+export function mealLabel(id: MealId, meals: Meal[]): string {
+  const name = meals.find((m) => m.id === id)?.name?.trim();
+  if (name) return name;
+  return isBuiltInMeal(id) ? builtInMealLabel(id) : id;
+}
+
+// Built-in names are lowercased mid-sentence in Norwegian. Names the user typed are left as they are.
+export function mealInSentence(id: MealId, meals: Meal[]): string {
+  const label = mealLabel(id, meals);
+  const custom = !!meals.find((m) => m.id === id)?.name?.trim() || !isBuiltInMeal(id);
+  return getLang() === 'nb' && !custom ? label.toLocaleLowerCase('nb') : label;
+}
+
+export function mealOptions(meals: Meal[], current?: MealId): { id: MealId; label: string }[] {
+  const list = current && !meals.some((m) => m.id === current) ? [...meals, { id: current }] : meals;
+  return list.map((m) => ({ id: m.id, label: mealLabel(m.id, meals) }));
+}
+
+export interface Nutrients {
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  sugar?: number;
+  fiber?: number;
+  satFat?: number;
+  salt?: number;
+}
+
+export type FoodSource = 'matvaretabellen' | 'openfoodfacts' | 'vetduat' | 'kassalapp' | 'custom' | 'recipe';
+
+export function sourceLabel(source: FoodSource | 'quick'): string {
+  return t(`source.${source}`);
+}
+
+export interface Portion {
+  label: string;
+  grams: number;
+}
+
+export interface Ingredient {
+  foodId: string;
+  name: string;
+  brand?: string;
+  source?: FoodSource;
+  grams: number;
+  quantity?: number;
+  unitLabel?: string;
+  unitGrams?: number;
+  per100: Nutrients;
+  // Copied from the food the ingredient was added from, so it follows the recipe when shared.
+  image?: string;
+}
+
+export interface Food {
+  id: string;
+  source: FoodSource;
+  name: string;
+  altName?: string;
+  brand?: string;
+  ean?: string;
+  per100: Nutrients;
+  portions?: Portion[];
+  packageGrams?: number;
+  image?: string;
+  // The original product picture, kept when `image` was replaced or removed.
+  productImage?: string;
+  keywords?: string;
+  updatedAt?: number;
+  ingredients?: Ingredient[];
+  servings?: number;
+  cookedGrams?: number;
+  scanned?: boolean;
+  edited?: boolean;
+}
+
+export interface Entry {
+  id?: number;
+  date: string;
+  meal: MealId;
+  foodId: string;
+  name: string;
+  brand?: string;
+  source: FoodSource | 'quick';
+  grams: number;
+  quantity?: number;
+  unitLabel?: string;
+  unitGrams?: number;
+  per100: Nutrients;
+  createdAt: number;
+  // Set on ingredients logged from a recipe. `group` ties the lines of one logging together,
+  // and `recipeId` is used to count how often a recipe is eaten.
+  group?: string;
+  recipeId?: string;
+  recipeName?: string;
+}
+
+export interface Goals {
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  carbsAuto?: boolean;
+  // Optional. Fiber is a minimum, the other three are maximums.
+  sugar?: number;
+  satFat?: number;
+  fiber?: number;
+  salt?: number;
+}
+
+export interface BodySettings {
+  goalWeight?: number;
+  // The trend weight when the goal was set, which is where the progress bar starts.
+  goalStart?: number;
+  height?: number;
+}
+
+export interface ShareIdentity {
+  feed: string;
+  key: string;
+  writeKey: string;
+  name: string;
+}
+
+export interface Friend {
+  feed: string;
+  key: string;
+  name: string;
+  gone?: boolean;
+}
+
+export interface Settings {
+  id: 'app';
+  goals: Goals;
+  body?: BodySettings;
+  share?: ShareIdentity;
+  friends?: Friend[];
+  diaryImages?: boolean;
+  // Show nutrients that have a goal without opening the rest of the summary.
+  pinGoals?: boolean;
+  // `saved` is set once the user confirms the recovery code is stored somewhere else.
+  backup?: { code: string; created: number; saved?: boolean };
+  meals?: Meal[];
+}
