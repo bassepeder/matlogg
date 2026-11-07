@@ -1,0 +1,215 @@
+.date-title {
+  justify-self: center;
+  padding: 8px 14px;
+  border-radius: 12px;
+}
+
+.meal {
+  padding: 4px 0;
+}
+
+.meal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 8px 16px 4px;
+}
+
+.meal-head h2 {
+  font-size: 17px;
+}
+
+.meal-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 0 16px 6px;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.meal-macros span::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+.meal-macros .protein::before {
+  background: var(--protein);
+}
+
+.meal-macros .carbs::before {
+  background: var(--carbs);
+}
+
+.meal-macros .fat::before {
+  background: var(--fat);
+}
+
+.date-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.date-title svg {
+  color: var(--muted);
+}
+
+.date-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.calendar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 4px 0;
+}
+
+.calendar-day {
+  aspect-ratio: 1;
+  max-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-day:active {
+  background: var(--surface-2);
+}
+
+.calendar-day.outside {
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+.calendar-day.today span {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.calendar-day.selected {
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+
+.calendar-day.selected span {
+  color: inherit;
+}
+
+.dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.dot.within {
+  background: var(--kcal);
+}
+
+.dot.over {
+  background: var(--danger);
+}
+
+.calendar-day.selected .dot.within {
+  background: var(--primary-contrast);
+}
+
+.calendar-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.legend .dot + .dot,
+.legend .dot:not(:first-child) {
+  margin-left: 8px;
+}
+
+.mini-toggle {
+  display: inline-flex;
+  margin-bottom: 6px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.mini-toggle button {
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.mini-toggle button.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+/* Ingredients logged from one recipe. The header swipes to delete them all. */
+.row.group-head {
+  min-height: 0;
+  padding-top: 10px;
+  padding-bottom: 0;
+}
+
+.row.group-head .row-sub {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.recipe-group li + li .row {
+  border-top: none;
+}
+
+.row.in-group {
+  padding-left: 28px;
+}
+
+.row.group-head .row-sub svg {
+  vertical-align: -2px;
+}
