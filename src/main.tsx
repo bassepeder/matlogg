@@ -26,6 +26,10 @@ registerSW({
     if (!hasUnsavedChanges() && !document.activeElement?.matches('input, textarea, select')) return location.reload();
     document.addEventListener('visibilitychange', () => document.hidden && location.reload());
   },
+  // An installed app is resumed rather than reloaded.
+  onRegisteredSW(_url, registration) {
+    document.addEventListener('visibilitychange', () => !document.hidden && registration?.update().catch(() => {}));
+  },
 });
 
 navigator.storage?.persisted?.().then((p) => !p && navigator.storage.persist?.());
