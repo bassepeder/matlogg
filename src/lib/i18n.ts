@@ -150,10 +150,56 @@ const en = {
   'field.fiber': 'Fiber (g)',
   'field.salt': 'Salt (g)',
 
+  'quick.title': 'Quick add to {meal}',
+  'quick.editTitle': 'Edit quick add',
+  'quick.description': 'Description (optional)',
+  'quick.placeholder': 'e.g. Lunch at work',
+  'quick.kcal': 'Calories (kcal)',
+  'quick.fromMacros': '{kcal} from macros',
+  'quick.carbs': 'Carbs (g)',
+  'quick.add': 'Add {kcal} kcal',
+  'quick.errNegative': 'Calories can’t be negative.',
+
+  'food.title': 'Food',
+  'food.new': 'New food',
+  'food.edit': 'Edit food',
+  'food.gone': 'This food no longer exists.',
+  'food.notFound':
+    'Barcode {ean} wasn’t found. Enter the values from the label (per 100 g) and it will be saved for next time.',
+  'food.noNutrition': 'No nutrition data was found for this product. Copy the values from the label (per 100 g).',
+  'food.name': 'Name',
+  'food.brand': 'Brand',
+  'food.barcode': 'Barcode',
+  'food.per100': 'Per 100 g',
+  'food.estimate': 'Macros add up to about {kcal} kcal.',
+  'food.estimateUsed': 'That will be used if you leave energy empty.',
+  'food.sizes': 'Sizes (optional)',
+  'food.servingName': 'Serving name',
+  'food.servingPlaceholder': 'e.g. slice',
+  'food.servingGrams': 'Serving (g)',
+  'food.packageGrams': 'Package (g)',
+  'food.delete': 'Delete food',
+  'food.confirmDelete': 'Delete “{name}”? Entries you already logged keep their values.',
+  'food.errName': 'Give the food a name.',
+  'food.errKcal': 'Enter the energy (kcal) per 100 g, or the macros.',
+  'food.errBarcode': 'This barcode is already used by “{name}”. Edit that food instead, or clear the barcode here.',
+  'food.saveContinue': 'Save and continue',
+  'food.save': 'Save food',
+
+  'food.productPhoto': 'Use the product’s picture',
 
 
-
-
+  'foods.title': 'My foods',
+  'foods.kindAria': 'What to list',
+  'foods.kind.all': 'All',
+  'foods.kind.recipes': 'Recipes',
+  'foods.kind.own': 'My own',
+  'foods.kind.products': 'Products',
+  'foods.new': 'New food',
+  'foods.hint': 'Foods you created, scanned or have logged. Edit one to fix wrong values; past entries keep theirs.',
+  'foods.filter': 'Filter',
+  'foods.noMatches': 'No matches.',
+  'foods.empty': 'Nothing here yet. Scan a barcode or create a food.',
 
 
 
@@ -308,10 +354,58 @@ const nb: Record<MessageKey, string> = {
   'field.fiber': 'Kostfiber (g)',
   'field.salt': 'Salt (g)',
 
+  'quick.title': 'Hurtigregistrering i {meal}',
+  'quick.editTitle': 'Rediger hurtigregistrering',
+  'quick.description': 'Beskrivelse (valgfritt)',
+  'quick.placeholder': 'f.eks. Lunsj på jobben',
+  'quick.kcal': 'Kalorier (kcal)',
+  'quick.fromMacros': '{kcal} fra makroene',
+  'quick.carbs': 'Karbo (g)',
+  'quick.add': 'Legg til {kcal} kcal',
+  'quick.errNegative': 'Kalorier kan ikke være negative.',
+
+  'food.title': 'Matvare',
+  'food.new': 'Ny matvare',
+  'food.edit': 'Rediger matvare',
+  'food.gone': 'Denne matvaren finnes ikke lenger.',
+  'food.notFound':
+    'Fant ikke strekkoden {ean}. Legg inn verdiene fra etiketten (per 100 g), så er den lagret til neste gang.',
+  'food.noNutrition': 'Fant ikke næringsinnhold for dette produktet. Skriv av verdiene fra etiketten (per 100 g).',
+  'food.name': 'Navn',
+  'food.brand': 'Merke',
+  'food.barcode': 'Strekkode',
+  'food.per100': 'Per 100 g',
+  'food.estimate': 'Makroene tilsvarer omtrent {kcal} kcal.',
+  'food.estimateUsed': 'Det brukes hvis du lar energi stå tomt.',
+  'food.sizes': 'Størrelser (valgfritt)',
+  'food.servingName': 'Porsjonsnavn',
+  'food.servingPlaceholder': 'f.eks. skive',
+  'food.servingGrams': 'Porsjon (g)',
+  'food.packageGrams': 'Pakke (g)',
+  'food.delete': 'Slett matvare',
+  'food.confirmDelete': 'Slette «{name}»? Oppføringer du allerede har logget, beholder verdiene sine.',
+  'food.errName': 'Gi matvaren et navn.',
+  'food.errKcal': 'Legg inn energi (kcal) per 100 g, eller makroene.',
+  'food.errBarcode':
+    'Denne strekkoden brukes allerede av «{name}». Rediger den matvaren i stedet, eller fjern strekkoden her.',
+  'food.saveContinue': 'Lagre og fortsett',
+  'food.save': 'Lagre matvare',
+
+  'food.productPhoto': 'Bruk produktbildet',
 
 
-
-
+  'foods.title': 'Mine matvarer',
+  'foods.kindAria': 'Hva som vises',
+  'foods.kind.all': 'Alle',
+  'foods.kind.recipes': 'Oppskrifter',
+  'foods.kind.own': 'Egne',
+  'foods.kind.products': 'Produkter',
+  'foods.new': 'Ny matvare',
+  'foods.hint':
+    'Matvarer du har laget, skannet eller ført. Rediger en for å rette feil verdier; tidligere oppføringer beholder sine.',
+  'foods.filter': 'Filtrer',
+  'foods.noMatches': 'Ingen treff.',
+  'foods.empty': 'Ingenting her ennå. Skann en strekkode eller lag en matvare.',
 
 
 
