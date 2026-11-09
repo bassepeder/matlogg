@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { BarcodeScanner } from '../components/BarcodeScanner';
 import { TopBar } from '../components/Layout';
@@ -20,14 +20,23 @@ export function ScanView({ date, meal }: { date: string; meal: MealId }) {
   const [manual, setManual] = useState('');
   const [manualError, setManualError] = useState('');
   const typed = manual.replace(/\D/g, '');
+  // A lookup can finish after the page is left, and must not navigate then.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
-  async function handleCode(raw: string) {
+  async function lookUp(raw: string) {
     const code = raw.replace(/\D/g, '');
     if (code.length < 8) return;
     setStatus({ kind: 'looking', code });
 
     try {
       const result = await findByBarcode(code, apiUrl());
+      if (!mounted.current) return;
       if (result.food) return replace(logPath(date, meal, result.food.id));
       if (result.warnings?.length && !result.partial?.name) {
         return setStatus({ kind: 'notfound', code, warnings: result.warnings });
@@ -45,23 +54,21 @@ export function ScanView({ date, meal }: { date: string; meal: MealId }) {
         }),
       );
     } catch (e) {
-      setStatus({ kind: 'error', code, message: (e as Error).message });
+      if (mounted.current) setStatus({ kind: 'error', code, message: (e as Error).message });
     }
   }
 
   function submitManual(e: FormEvent) {
     e.preventDefault();
     if (!checkDigitOk(typed)) return setManualError(t('scan.badCheckDigit'));
-    handleCode(manual);
+    lookUp(manual);
   }
-
-  const createPath = (code: string) => newFoodPath({ date, meal, ean: code, notice: 'notfound' });
 
   return (
     <>
       <TopBar title={t('scan.title')} />
       <main className="page">
-        <BarcodeScanner active={status.kind === 'scanning'} onDetect={handleCode} />
+        <BarcodeScanner active={status.kind === 'scanning'} onDetect={lookUp} />
 
         {status.kind === 'looking' && <p className="notice">{t('scan.looking', { code: status.code })}</p>}
 
