@@ -34,6 +34,8 @@ function getDetector(): Promise<Detector> {
     });
     return new BarcodeDetector({ formats: FORMATS as never });
   })();
+  // a failed download gets retried on the next scan
+  detectorPromise.catch(() => (detectorPromise = null));
   return detectorPromise;
 }
 
@@ -54,6 +56,8 @@ export function BarcodeScanner({ onDetect, active }: { onDetect: (code: string) 
 
   useEffect(() => {
     if (!active) return;
+    setError('');
+    setStarting(true);
     let stopped = false;
     let stream: MediaStream | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -94,6 +98,7 @@ export function BarcodeScanner({ onDetect, active }: { onDetect: (code: string) 
         };
         tick();
       } catch (e) {
+        stream?.getTracks().forEach((track) => track.stop());
         if (!stopped) {
           setError(cameraError(e));
           setStarting(false);
