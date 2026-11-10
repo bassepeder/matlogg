@@ -201,8 +201,36 @@ const en = {
   'foods.noMatches': 'No matches.',
   'foods.empty': 'Nothing here yet. Scan a barcode or create a food.',
 
+  'scan.title': 'Scan barcode',
+  'scan.looking': 'Looking up {code}…',
+  'scan.notFoundWarn': '{code} wasn’t found, and a source failed: {warnings}',
+  'scan.retry': 'Try again',
+  'scan.manual': 'Enter manually',
+  'scan.another': 'Scan another',
+  'scan.typeLabel': 'Or type the barcode',
+  'scan.placeholder': 'e.g. 7038010009457',
+  'scan.lookup': 'Look up',
+  'scan.offOnly': 'Looking up in Open Food Facts only.',
 
+  'camera.starting': 'Starting camera…',
+  'camera.https': 'The camera needs a secure (HTTPS) connection. Type the barcode below.',
+  'camera.denied': 'Camera access was denied. Allow it in your browser settings, or type the barcode below.',
+  'camera.none': 'No camera found. Type the barcode below.',
+  'camera.busy': 'The camera is in use by another app.',
+  'camera.failed': 'Could not start the camera: {message}',
 
+  'lookup.offUnreachable': 'Could not reach Open Food Facts. Check your connection.',
+  'lookup.offError': 'Open Food Facts error (HTTP {status})',
+  'lookup.offTimeout': 'Open Food Facts took too long to answer. Try again.',
+  'lookup.offSearchBusy':
+    'Open Food Facts search is unavailable right now (it limits searches when busy). Scanning barcodes still works.',
+  'lookup.kassalUnreachable': 'Could not reach Kassalapp.',
+  'lookup.kassalError': 'Kassalapp error (HTTP {status})',
+  'lookup.kassalTimeout': 'Kassalapp took too long to answer. Try again.',
+  'lookup.kassalBusy': 'Kassalapp has had too many searches for now. Try again in a minute.',
+  'lookup.vetduatUnreachable': 'Could not reach VetDuAt. Check your connection.',
+  'lookup.vetduatError': 'VetDuAt answered with an error (HTTP {status})',
+  'lookup.vetduatTimeout': 'VetDuAt took too long to answer. Try again.',
   'mvt.loadError': 'Could not load Matvaretabellen (HTTP {status})',
 
 } as const;
@@ -407,8 +435,37 @@ const nb: Record<MessageKey, string> = {
   'foods.noMatches': 'Ingen treff.',
   'foods.empty': 'Ingenting her ennå. Skann en strekkode eller lag en matvare.',
 
+  'scan.title': 'Skann strekkode',
+  'scan.looking': 'Slår opp {code}…',
+  'scan.notFoundWarn': 'Fant ikke {code}, og en kilde feilet: {warnings}',
+  'scan.retry': 'Prøv igjen',
+  'scan.manual': 'Legg inn manuelt',
+  'scan.another': 'Skann en annen',
+  'scan.typeLabel': 'Eller skriv inn strekkoden',
+  'scan.placeholder': 'f.eks. 7038010009457',
+  'scan.lookup': 'Slå opp',
+  'scan.offOnly': 'Slår bare opp i Open Food Facts.',
 
+  'camera.starting': 'Starter kameraet…',
+  'camera.https': 'Kameraet krever en sikker (HTTPS) tilkobling. Skriv inn strekkoden nedenfor.',
+  'camera.denied':
+    'Tilgang til kameraet ble avvist. Tillat det i nettleserinnstillingene, eller skriv inn strekkoden nedenfor.',
+  'camera.none': 'Fant ikke noe kamera. Skriv inn strekkoden nedenfor.',
+  'camera.busy': 'Kameraet brukes av en annen app.',
+  'camera.failed': 'Kunne ikke starte kameraet: {message}',
 
+  'lookup.offUnreachable': 'Fikk ikke kontakt med Open Food Facts. Sjekk nettforbindelsen.',
+  'lookup.offError': 'Feil fra Open Food Facts (HTTP {status})',
+  'lookup.offTimeout': 'Open Food Facts brukte for lang tid på å svare. Prøv igjen.',
+  'lookup.offSearchBusy':
+    'Open Food Facts-søket er utilgjengelig akkurat nå (de begrenser søk ved høy pågang). Strekkodeskanning virker fortsatt.',
+  'lookup.kassalUnreachable': 'Fikk ikke kontakt med Kassalapp.',
+  'lookup.kassalError': 'Feil fra Kassalapp (HTTP {status})',
+  'lookup.kassalTimeout': 'Kassalapp brukte for lang tid på å svare. Prøv igjen.',
+  'lookup.kassalBusy': 'Kassalapp har fått for mange søk akkurat nå. Prøv igjen om et minutt.',
+  'lookup.vetduatUnreachable': 'Fikk ikke kontakt med VetDuAt. Sjekk tilkoblingen.',
+  'lookup.vetduatError': 'VetDuAt svarte med en feil (HTTP {status})',
+  'lookup.vetduatTimeout': 'VetDuAt brukte for lang tid på å svare. Prøv igjen.',
   'mvt.loadError': 'Kunne ikke laste Matvaretabellen (HTTP {status})',
 
 };
