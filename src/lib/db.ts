@@ -143,7 +143,8 @@ export async function copyEntries(entries: Entry[], date: string): Promise<void>
   );
 }
 
-const entryKey = (e: Entry) => `${e.foodId}|${e.name}|${Math.round(e.grams * 10)}`;
+// Quick adds all share one food id and weight.
+const entryKey = (e: Entry) => `${e.foodId}|${e.name}|${Math.round(e.grams * 10)}|${Math.round(e.per100.kcal)}`;
 
 export function notYetCopied(from: Entry[], already: Entry[]): Entry[] {
   const left = new Map<string, number>();
