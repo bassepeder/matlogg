@@ -110,12 +110,13 @@ export async function recentFoods(scanLimit = 500): Promise<RecentFood[]> {
       if (seen.entry.group && !entry.group) seen.entry = entry;
     }
   }
-  // The saved food may have changed since it was logged.
+  // The saved food may have changed since it was logged, or been deleted.
   const list = [...byFood.values()];
   const foods = await db.foods.bulkGet(list.map((r) => r.entry.foodId));
-  return list.map((r, i) => {
+  return list.flatMap((r, i) => {
     const f = foods[i];
-    return f ? { ...r, entry: { ...r.entry, name: f.name, brand: f.brand, per100: f.per100 }, image: f.image } : r;
+    if (!f) return r.entry.foodId.startsWith('mvt:') ? [r] : [];
+    return [{ ...r, entry: { ...r.entry, name: f.name, brand: f.brand, per100: f.per100 }, image: f.image }];
   });
 }
 

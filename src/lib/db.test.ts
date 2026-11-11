@@ -110,6 +110,11 @@ describe('recentFoods', () => {
     expect(byId.get('ean:2')).toBeUndefined();
     expect(byId.get('mvt:3')).toBeUndefined();
   });
+
+  it('leaves out foods that have been deleted', async () => {
+    await db.entries.bulkAdd([entry('custom:deleted'), entry('mvt:3')]);
+    expect((await recentFoods()).map((r) => r.entry.foodId)).toEqual(['mvt:3']);
+  });
 });
 
 describe('pruneUnusedFoods', () => {
