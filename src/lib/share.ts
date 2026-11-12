@@ -147,9 +147,10 @@ function shareUrl(food: Food): string {
 
 export async function saveSharedFood(food: Omit<Food, 'id'>): Promise<Food> {
   const prefix = food.source === 'recipe' ? 'recipe' : 'custom';
-  let id = food.ean ? `ean:${food.ean}` : `${prefix}:${newId()}`;
-  if (await db.foods.get(id)) id = `${prefix}:${newId()}`;
-  const saved: Food = { ...food, id, updatedAt: Date.now() };
+  // A barcode can only belong to one food.
+  const taken = !!food.ean && (await db.foods.where('ean').equals(food.ean).count()) > 0;
+  const id = food.ean && !taken ? `ean:${food.ean}` : `${prefix}:${newId()}`;
+  const saved: Food = { ...food, ean: taken ? undefined : food.ean, id, updatedAt: Date.now() };
   await db.foods.put(saved);
   return saved;
 }
