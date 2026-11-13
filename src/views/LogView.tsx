@@ -71,7 +71,8 @@ const lookedUp = new Set<string>();
 export function LogView(props: Props) {
   const editing = props.entryId != null;
   const loaded = useLiveQuery(
-    async () => ({ entry: props.entryId != null ? await db.entries.get(props.entryId) : undefined }),
+    // Dexie refuses to look up an id that isn't a number.
+    async () => ({ entry: Number.isInteger(props.entryId) ? await db.entries.get(props.entryId!) : undefined }),
     [props.entryId],
   );
   const entry = loaded?.entry;
@@ -80,13 +81,15 @@ export function LogView(props: Props) {
   // The picture and ingredient list can be filled in after this opens.
   const food = useLiveQuery<Food | null | undefined>(
     () =>
-      !foodId || foodId === 'quick'
+      foodId === 'quick' || (!foodId && editing)
         ? undefined
-        : getFood(foodId).then(
-            (f) => f ?? null,
-            () => null,
-          ),
-    [foodId],
+        : !foodId
+          ? null
+          : getFood(foodId).then(
+              (f) => f ?? null,
+              () => null,
+            ),
+    [foodId, editing],
   );
 
   const current: Food | undefined = entry
