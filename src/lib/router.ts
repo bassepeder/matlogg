@@ -29,16 +29,42 @@ function restoreScroll(y: number) {
   restoring = observer;
 }
 
+const STACK_KEY = 'matlogg.stack';
+
+// Kept across a reload.
+function remember(path: string) {
+  stack[index] = path;
+  try {
+    sessionStorage.setItem(STACK_KEY, JSON.stringify(stack));
+  } catch {}
+}
+
 export function initRouter() {
   const i = (history.state as { i?: number } | null)?.i;
   index = typeof i === 'number' ? i : 0;
   if (typeof i !== 'number') history.replaceState({ i: 0 }, '');
-  stack[index] = currentPath();
+  else {
+    try {
+      const saved: unknown = JSON.parse(sessionStorage.getItem(STACK_KEY) ?? '[]');
+      if (Array.isArray(saved)) stack = saved;
+    } catch {}
+  }
+  remember(currentPath());
   history.scrollRestoration = 'manual';
   window.addEventListener('touchstart', () => restoring?.disconnect(), { passive: true });
   window.addEventListener('popstate', (e) => {
-    const s = (e.state as { i?: number } | null)?.i;
-    const next = typeof s === 'number' ? s : 0;
+    const next = (e.state as { i?: number } | null)?.i;
+    // A link opened in the running app, or a typed address, arrives as a new entry without state.
+    if (typeof next !== 'number') {
+      scrolls[index] = scrollY;
+      index++;
+      stack = stack.slice(0, index);
+      remember(currentPath());
+      history.replaceState({ i: index }, '');
+      window.scrollTo(0, 0);
+      emit();
+      return;
+    }
     if (blocker && next < blocker.index) {
       if (!blocker.ask()) {
         history.go(blocker.index - next);
@@ -48,7 +74,7 @@ export function initRouter() {
     }
     scrolls[index] = scrollY;
     index = next;
-    stack[index] = currentPath();
+    remember(currentPath());
     emit();
     restoreScroll(scrolls[index] ?? 0);
   });
@@ -60,14 +86,14 @@ export function push(path: string) {
   restoring?.disconnect();
   index++;
   stack = stack.slice(0, index);
-  stack[index] = path;
+  remember(path);
   history.pushState({ i: index }, '', `#${path}`);
   if (page) window.scrollTo(0, 0);
   emit();
 }
 
 export function replace(path: string) {
-  stack[index] = path;
+  remember(path);
   history.replaceState({ i: index }, '', `#${path}`);
   emit();
 }
