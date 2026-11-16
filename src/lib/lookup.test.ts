@@ -143,6 +143,11 @@ describe('parseVetduatProduct', () => {
     });
   });
 
+  it('drops the zero from a barcode padded to 14 digits', () => {
+    const padded = { ...vetduatProduct, pakninger: [{ ...vetduatProduct.pakninger[0], gtin: '07039010019828' }] };
+    expect(parseVetduatProduct(padded, 'https://proxy.test').food?.id).toBe('ean:7039010019828');
+  });
+
   it('returns only partial data when nutrition is missing', () => {
     const noNutrition = { ...vetduatProduct, pakninger: [{ ...vetduatProduct.pakninger[0], deklarasjonListe: [] }] };
     const r = parseVetduatProduct(noNutrition, 'https://proxy.test');

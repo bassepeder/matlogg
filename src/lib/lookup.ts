@@ -319,7 +319,8 @@ export function parseVetduatProduct(product: VetduatProduct, proxyBase: string, 
   const pkg = scanned
     ? packages.find((p) => sameGtin(p.gtin, scanned))
     : (packages.find((p) => p.isBasispakning) ?? packages[0]);
-  const ean = scanned ?? (pkg?.gtin != null ? String(pkg.gtin) : '');
+  // Some come padded to 14 digits.
+  const ean = scanned ?? (pkg?.gtin != null ? String(pkg.gtin).replace(/^0(?=\d{13}$)/, '') : '');
   const gln = pkg?.gln != null ? String(pkg.gln) : '';
   const nutrition = parseVetduatDeklarasjon(pkg?.deklarasjonListe);
   const name = (pkg?.markedsnavn || product.fellesProduktnavn || '').trim() || undefined;
