@@ -27,7 +27,8 @@ export class LookupError extends Error {
 }
 
 const num = (v: unknown): number | undefined => {
-  const n = typeof v === 'string' ? Number(v.replace(',', '.')) : typeof v === 'number' ? v : NaN;
+  // '' is a missing value, not zero
+  const n = typeof v === 'string' && v.trim() ? Number(v.replace(',', '.')) : typeof v === 'number' ? v : NaN;
   return Number.isFinite(n) ? n : undefined;
 };
 
