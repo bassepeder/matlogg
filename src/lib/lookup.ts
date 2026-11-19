@@ -446,6 +446,7 @@ export async function searchVetduat(query: string, base: string, limit = 8): Pro
   let products = await find(query);
   const fallback = products.length ? null : vetduatFallbackQuery(query);
   if (fallback) products = await find(fallback);
+  let failure: unknown;
   const details = await Promise.all(
     products.map(async (p) => {
       try {
@@ -454,11 +455,14 @@ export async function searchVetduat(query: string, base: string, limit = 8): Pro
           `/api/products/${encodeURIComponent(p.variantIdentityGuid!)}`,
         );
         return parseVetduatProduct(product, base);
-      } catch {
+      } catch (e) {
+        failure = e;
         return null;
       }
     }),
   );
+  // Otherwise a search where every product failed to load would be remembered as having no hits.
+  if (failure && details.every((r) => !r)) throw failure;
   return details.filter((r): r is LookupResult => !!r && !!r.food);
 }
 
