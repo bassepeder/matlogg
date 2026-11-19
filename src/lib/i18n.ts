@@ -247,6 +247,13 @@ const en = {
   'ingredient.scanTitle': 'Scan ingredient',
   'ingredient.addButton': 'Add {grams} g',
 
+  'share.button': 'Share',
+  'share.text': '{name} – a food for Matlogg',
+  'share.copied': 'Link copied. Send it to someone who uses Matlogg; opening it lets them save the food.',
+  'import.title': 'Shared food',
+  'import.intro': 'Someone shared this food with you. Save it to add it to your foods.',
+  'import.save': 'Save to my foods',
+  'import.invalid': 'This share link is broken or incomplete. Ask for a new one.',
 
   'foods.title': 'My foods',
   'foods.kindAria': 'What to list',
@@ -613,6 +620,13 @@ const nb: Record<MessageKey, string> = {
   'ingredient.scanTitle': 'Skann ingrediens',
   'ingredient.addButton': 'Legg til {grams} g',
 
+  'share.button': 'Del',
+  'share.text': '{name} – en matvare til Matlogg',
+  'share.copied': 'Lenken er kopiert. Send den til noen som bruker Matlogg; når de åpner den, kan de lagre matvaren.',
+  'import.title': 'Delt matvare',
+  'import.intro': 'Noen har delt denne matvaren med deg. Lagre den for å legge den til i matvarene dine.',
+  'import.save': 'Lagre i mine matvarer',
+  'import.invalid': 'Denne delingslenken er ødelagt eller ufullstendig. Be om en ny.',
 
   'foods.title': 'Mine matvarer',
   'foods.kindAria': 'Hva som vises',
