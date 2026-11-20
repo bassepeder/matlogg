@@ -364,22 +364,17 @@ export function apiUrl(origin: string | undefined = globalThis.location?.origin)
   return origin && API.origins.includes(origin) ? API.url : '';
 }
 
-export const SEARCH_TIMEOUT_MS = 10_000;
-
-type FetchMessages = {
-  unreachable: 'lookup.vetduatUnreachable' | 'lookup.offUnreachable' | 'lookup.kassalUnreachable';
-  timeout: 'lookup.vetduatTimeout' | 'lookup.offTimeout' | 'lookup.kassalTimeout';
-  error: 'lookup.vetduatError' | 'lookup.offError' | 'lookup.kassalError';
-};
+const SEARCH_TIMEOUT_MS = 10_000;
+const PICTURE_WAIT_MS = 3000;
 
 // The timeout covers the body too.
-async function fetchJson<T>(url: string, messages: FetchMessages, init?: RequestInit): Promise<T> {
+async function fetchJson<T>(url: string, source: 'off' | 'vetduat' | 'kassal', init?: RequestInit): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), SEARCH_TIMEOUT_MS);
   const failed = () =>
     ctrl.signal.aborted
-      ? new LookupError(t(messages.timeout), 'timeout')
-      : new LookupError(t(messages.unreachable), 'unreachable');
+      ? new LookupError(t(`lookup.${source}Timeout`), 'timeout')
+      : new LookupError(t(`lookup.${source}Unreachable`), 'unreachable');
   try {
     let res: Response;
     try {
@@ -597,12 +592,16 @@ export async function lookupBarcode(ean: string, proxy?: string): Promise<Lookup
   };
   type Source = () => Promise<LookupResult | null | undefined>;
   const fromOff: Source = () => lookupOpenFoodFacts(ean);
-  const fromKassal: Source = () => lookupKassal(ean, vetduatProxy ?? '');
-  const withPicture = async (r: LookupResult & { food: Food }, ...later: Source[]): Promise<LookupResult> => {
-    for (const source of later) {
-      if (r.food.image) break;
-      r.food.image = (await source().catch(() => null))?.partial?.image;
-    }
+  const fromKassal: Source = () => lookupKassal(ean, proxy ?? '');
+  const withPicture = async (r: Found, ...later: Source[]): Promise<LookupResult> => {
+    const search = (async () => {
+      for (const source of later) {
+        if (r.food.image) break;
+        r.food.image = (await source().catch(() => null))?.partial?.image;
+      }
+    })();
+    // The nutrition is already here.
+    await Promise.race([search, new Promise((done) => setTimeout(done, PICTURE_WAIT_MS))]);
     return r;
   };
 
