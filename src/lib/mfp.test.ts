@@ -86,6 +86,14 @@ describe('parseMfp', () => {
     expect(data.meals.map((m) => m.meal)).toEqual(['Breakfast']);
   });
 
+  it('counts a day once when two export files cover it', () => {
+    const row = '2026-06-10,Dinner,600.0,20.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,50.0,0.0,0.0,40.0,0.0,0.0,0.0,0.0,';
+    const weights = csv('Date,Weight', '2021-07-19,85.0');
+    const data = parseMfp([nutrition(row), nutrition(row), weights, weights])!;
+    expect(data.meals).toHaveLength(1);
+    expect(data.body).toEqual([{ date: '2021-07-19', weight: 85 }]);
+  });
+
   it('reads kg', () => {
     const data = parseMfp([csv('Date,Waist,Weight', '2021-07-19,,85.0', '2021-07-29,90,84.0'), csv(EXERCISE_KG)])!;
     expect(data.unit).toBe('kg');

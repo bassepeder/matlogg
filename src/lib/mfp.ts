@@ -167,7 +167,9 @@ export function parseMfp(texts: string[]): MfpExport | null {
     const header = head.map(columnKey);
     if (header[0] !== 'date') continue;
     if (header.includes('meal') && (header.includes('calories') || header.includes('kilojoules'))) {
-      meals.push(...readNutrition(header, rows));
+      // Two exports can cover the same days.
+      const seen = new Set(meals.map((m) => `${m.date}|${m.meal}`));
+      meals.push(...readNutrition(header, rows).filter((m) => !seen.has(`${m.date}|${m.meal}`)));
       found = true;
     } else if (header.includes('exercise')) {
       unit = header.includes('pounds') ? 'lb' : header.includes('kilograms') ? 'kg' : unit;
@@ -177,8 +179,13 @@ export function parseMfp(texts: string[]): MfpExport | null {
     }
   }
   if (!found) return null;
-  const body = measurements.flatMap((m) => readMeasurements(m.header, m.rows, unit ?? 'kg'));
-  return { meals, body, unit };
+  const days = new Map<string, MfpBody>();
+  for (const m of measurements) {
+    for (const day of readMeasurements(m.header, m.rows, unit ?? 'kg')) {
+      days.set(day.date, { ...day, ...days.get(day.date) });
+    }
+  }
+  return { meals, body: [...days.values()], unit };
 }
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
