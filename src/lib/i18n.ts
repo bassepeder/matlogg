@@ -618,6 +618,7 @@ const en = {
   'settings.export': 'Export to file',
   'settings.import': 'Import from file',
   'settings.deleteAll': 'Delete all data',
+  'settings.deleting': 'Deleting…',
   'settings.deleteAllConfirm':
     'Delete all diary entries, foods, recipes and settings on this device? This cannot be undone. Export to a file first if you want to keep anything.',
   'settings.importConfirm':
@@ -1268,6 +1269,7 @@ const nb: Record<MessageKey, string> = {
   'settings.export': 'Eksporter til fil',
   'settings.import': 'Importer fra fil',
   'settings.deleteAll': 'Slett alle data',
+  'settings.deleting': 'Sletter…',
   'settings.deleteAllConfirm':
     'Slette alle dagbokføringer, matvarer, oppskrifter og innstillinger på denne enheten? Dette kan ikke angres. Eksporter til en fil først hvis du vil beholde noe.',
   'settings.importConfirm':

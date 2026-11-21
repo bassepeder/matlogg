@@ -731,6 +731,7 @@ function AppearancePage({ settings }: { settings: Settings }) {
 function DataPage({ settings, demo }: { settings: Settings; demo: boolean }) {
   const [message, setMessage] = useState<Message | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const mfpRef = useRef<HTMLInputElement>(null);
 
@@ -789,6 +790,7 @@ function DataPage({ settings, demo }: { settings: Settings; demo: boolean }) {
 
   async function deleteAll() {
     if (!confirm(t('settings.deleteAllConfirm'))) return;
+    setDeleting(true);
     // Also remove the shared days and the backup from the server, and carry on if it can't be reached.
     await stopSharing().catch(() => {});
     await turnOffBackup().catch(() => {});
@@ -862,8 +864,8 @@ function DataPage({ settings, demo }: { settings: Settings; demo: boolean }) {
 
       {/* Kept at the very bottom, away from the export buttons. */}
       {!demo && (
-        <button className="btn danger-text wide delete-all" onClick={deleteAll}>
-          {t('settings.deleteAll')}
+        <button className="btn danger-text wide delete-all" disabled={deleting} onClick={deleteAll}>
+          {t(deleting ? 'settings.deleting' : 'settings.deleteAll')}
         </button>
       )}
     </>
