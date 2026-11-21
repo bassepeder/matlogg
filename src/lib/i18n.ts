@@ -318,8 +318,8 @@ const en = {
   'recipe.cookedHint':
     'Optional. Fill in cooked weight if cooking changes it; otherwise the ingredients are added up: {grams} g.',
   'recipe.ingredients': 'Ingredients',
-  'recipe.addPhoto': 'Add a photo',
-  'recipe.changePhoto': 'Change photo',
+  'recipe.takePhoto': 'Take a photo',
+  'recipe.choosePhoto': 'Choose a photo',
   'recipe.removePhoto': 'Remove photo',
   'food.productPhoto': 'Use the product’s picture',
   'recipe.photoFailed': 'Could not read that picture. Try another one.',
@@ -379,6 +379,15 @@ const en = {
   'lookup.offTimeout': 'Open Food Facts took too long to answer. Try again.',
   'lookup.offSearchBusy':
     'Open Food Facts search is unavailable right now (it limits searches when busy). Scanning barcodes still works.',
+  'label.button': 'Take a photo of the nutrition table',
+  'label.reading': 'Reading the label…',
+  'label.hint':
+    'The photo is sent to an AI model that tries to read the numbers. It can get them wrong, so check them before you save.',
+  'label.done': 'Filled in from the photo. Check that the numbers match the label.',
+  'label.noTable': 'Could not find a nutrition table in the photo. Try again closer up, with the whole table in view.',
+  'label.unreachable': 'Could not send the photo. Check your connection.',
+  'label.unavailable': 'Reading labels from photos is not available right now.',
+  'label.failed': 'Could not read the photo right now. Try again, or type the values in.',
   'lookup.kassalUnreachable': 'Could not reach Kassalapp.',
   'lookup.kassalError': 'Kassalapp error (HTTP {status})',
   'lookup.kassalTimeout': 'Kassalapp took too long to answer. Try again.',
@@ -780,8 +789,8 @@ const nb: Record<MessageKey, string> = {
   'recipe.cookedHint':
     'Valgfritt. Fyll inn ferdig vekt hvis tilberedningen endrer den; ellers summeres ingrediensene: {grams} g.',
   'recipe.ingredients': 'Ingredienser',
-  'recipe.addPhoto': 'Legg til bilde',
-  'recipe.changePhoto': 'Bytt bilde',
+  'recipe.takePhoto': 'Ta bilde',
+  'recipe.choosePhoto': 'Velg bilde',
   'recipe.removePhoto': 'Fjern bilde',
   'food.productPhoto': 'Bruk produktbildet',
   'recipe.photoFailed': 'Fikk ikke lest det bildet. Prøv et annet.',
@@ -843,6 +852,15 @@ const nb: Record<MessageKey, string> = {
   'lookup.offTimeout': 'Open Food Facts brukte for lang tid på å svare. Prøv igjen.',
   'lookup.offSearchBusy':
     'Open Food Facts-søket er utilgjengelig akkurat nå (de begrenser søk ved høy pågang). Strekkodeskanning virker fortsatt.',
+  'label.button': 'Ta bilde av næringsinnholdet',
+  'label.reading': 'Leser etiketten…',
+  'label.hint':
+    'Bildet sendes til en kunstig intelligens som forsøker å lese av tallene. Den kan ta feil, så sjekk dem før du lagrer.',
+  'label.done': 'Fylt inn fra bildet. Sjekk at tallene stemmer med etiketten.',
+  'label.noTable': 'Fant ingen næringstabell i bildet. Prøv igjen nærmere, med hele tabellen i bildet.',
+  'label.unreachable': 'Fikk ikke sendt bildet. Sjekk nettforbindelsen.',
+  'label.unavailable': 'Avlesing av etiketter fra bilde er ikke tilgjengelig akkurat nå.',
+  'label.failed': 'Fikk ikke lest bildet akkurat nå. Prøv igjen, eller skriv inn verdiene.',
   'lookup.kassalUnreachable': 'Fikk ikke kontakt med Kassalapp.',
   'lookup.kassalError': 'Feil fra Kassalapp (HTTP {status})',
   'lookup.kassalTimeout': 'Kassalapp brukte for lang tid på å svare. Prøv igjen.',
