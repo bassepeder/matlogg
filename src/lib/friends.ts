@@ -420,7 +420,13 @@ export function publishNow(): Promise<void> {
       for (const [slot, value, hasContent] of slots) {
         const h = hash(JSON.stringify(value));
         if (published[slot] === h || (!hasContent && !published[slot])) continue;
-        await putSlot(proxy, id, slot, value);
+        try {
+          await putSlot(proxy, id, slot, value);
+        } catch (e) {
+          // One part the server refuses, like a recipe list that is too big, doesn't hold back the rest.
+          if (e instanceof ShareError && e.status === 413) continue;
+          throw e;
+        }
         published[slot] = h;
         writePublished(id.feed, published);
       }
