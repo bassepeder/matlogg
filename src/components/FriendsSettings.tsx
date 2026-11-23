@@ -173,7 +173,7 @@ export function FriendsSettings({
                 <button
                   className="icon-btn danger-text"
                   aria-label={t('friends.remove', { name: f.name })}
-                  onClick={() => removeFriend(f.feed)}
+                  onClick={() => confirm(t('friends.removeConfirm', { name: f.name })) && removeFriend(f.feed)}
                 >
                   <Icon name="close" size={18} />
                 </button>
