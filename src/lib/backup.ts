@@ -35,7 +35,12 @@ export async function exportBackup(): Promise<{ filename: string; blob: Blob }> 
 }
 
 export function parseBackup(text: string): Backup {
-  const data = JSON.parse(text) as Partial<Backup>;
+  let data: Partial<Backup>;
+  try {
+    data = JSON.parse(text) as Partial<Backup>;
+  } catch {
+    throw new Error(t('settings.notBackup'));
+  }
   const lists = [data.entries, data.foods, data.settings, data.body];
   if (data.app !== 'matlogg' || !lists.every(Array.isArray)) throw new Error(t('settings.notBackup'));
   return data as Backup;
