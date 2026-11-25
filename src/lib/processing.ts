@@ -144,7 +144,8 @@ const WORDS = [
 
 const WORD_RE = new RegExp(WORDS.join('|'), 'giu');
 
-const E_RE = /(?<![\p{L}\d])e\s?-?(\d{3,4})[a-j]?(?![\d\p{L}])/giu;
+// "Vitamin E 400" is not an E number.
+const E_RE = /(?<![\p{L}\d]|vitamin\s)e\s?-?(\d{3,4})[a-j]?(?![\d\p{L}])/giu;
 
 function isMarkerNumber(n: number): boolean {
   return (

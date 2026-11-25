@@ -37,6 +37,7 @@ describe('ultra-processed or not', () => {
 
   it('keeps butter with rapeseed oil clean', () => {
     expect(processing('Meierismør, 30 % rapsolje, vann, vitamin d')?.ultra).toBe(false);
+    expect(processing('Solsikkeolje, vitamin E 150 mg')?.ultra).toBe(false);
   });
 
   it('flags crispbread with an emulsifier and keeps the plain one clean', () => {
