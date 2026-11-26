@@ -134,7 +134,11 @@ export function BodyLogView({ date: initial }: { date?: string }) {
                 type="date"
                 value={date}
                 max={today}
-                onChange={(e) => isISODate(e.currentTarget.value) && setDate(e.currentTarget.value)}
+                onChange={(e) => {
+                  if (isISODate(e.currentTarget.value)) setDate(e.currentTarget.value);
+                  // A cleared field would look empty while the weigh-in still saves to the old date.
+                  else e.currentTarget.value = date;
+                }}
               />
             </label>
 
