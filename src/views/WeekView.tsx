@@ -194,7 +194,7 @@ function Period({
               <span className="row-value">{t('week.withinValue', { n: stats.within, total: stats.counted })}</span>
             </div>
           </li>
-          {w0 != null && w1 != null && from < end && (
+          {w0 != null && w1 != null && from < end && series.some((p) => p.date >= from && p.date <= end) && (
             <li>
               <div className="row">
                 <span className="row-main">
