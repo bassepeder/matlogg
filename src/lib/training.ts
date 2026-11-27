@@ -19,7 +19,7 @@ export function isTrainingDay(t: Training, flipped: string[] | undefined, date: 
 export function trainingSplit(kcal: number, t: Training): { training: number; rest: number } {
   const share = t.days.length / 7;
   const round = (n: number) => Math.round(n / 10) * 10;
-  return { training: round(kcal + t.diff * (1 - share)), rest: round(kcal - t.diff * share) };
+  return { training: round(kcal + t.diff * (1 - share)), rest: Math.max(0, round(kcal - t.diff * share)) };
 }
 
 // the difference is all carbs
