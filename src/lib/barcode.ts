@@ -27,7 +27,7 @@ export async function fillMissing(food: Food, proxy?: string): Promise<void> {
   const saved = await db.foods.get(food.id);
   if (!saved) return;
   await db.foods.update(food.id, {
-    ...(image && { image }),
+    ...(image && !saved.image && !saved.productImage && { image }),
     ...(ingredientList && !saved.ingredientList && { ingredientList }),
   });
 }
