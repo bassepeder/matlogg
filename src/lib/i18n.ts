@@ -265,6 +265,8 @@ const en = {
   'common.close': 'Close',
   'common.cancel': 'Cancel',
   'common.discard': 'Discard your changes?',
+  'common.crashed': 'Something went wrong on this page. Your diary is safe.',
+  'common.toDiary': 'Back to the diary',
 
   'day.today': 'Today',
   'day.yesterday': 'Yesterday',
@@ -915,6 +917,8 @@ const nb: Record<MessageKey, string> = {
   'common.close': 'Lukk',
   'common.cancel': 'Avbryt',
   'common.discard': 'Forkaste endringene?',
+  'common.crashed': 'Noe gikk galt på denne siden. Dagboken din er trygg.',
+  'common.toDiary': 'Tilbake til dagboken',
 
   'day.today': 'I dag',
   'day.yesterday': 'I går',

@@ -1,3 +1,5 @@
+import { Component, type ReactNode } from 'react';
+
 import { isISODate, mealForTime } from './lib/dates';
 import { db } from './lib/db';
 import { exitDemo, isDemo } from './lib/demo';
@@ -82,8 +84,43 @@ function View() {
   }
 }
 
+// Without this, an error while drawing a page leaves the whole app blank.
+class Crash extends Component<{ path: string; children: ReactNode }, { failed: boolean; path: string }> {
+  state = { failed: false, path: this.props.path };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  // Another page gets a fresh try.
+  static getDerivedStateFromProps(props: { path: string }, state: { path: string }) {
+    return props.path === state.path ? null : { failed: false, path: props.path };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="page">
+        <p className="notice error" role="alert">
+          {t('common.crashed')}
+        </p>
+        <button
+          className="btn primary wide"
+          onClick={() => {
+            location.hash = '';
+            location.reload();
+          }}
+        >
+          {t('common.toDiary')}
+        </button>
+      </main>
+    );
+  }
+}
+
 export default function App() {
   const lang = useLang();
+  const { path } = useRoute();
   return (
     <div className={isDemo() ? 'app demo' : 'app'} key={lang}>
       {isDemo() && (
@@ -92,7 +129,9 @@ export default function App() {
           <button onClick={() => exitDemo(() => db.delete())}>{t('demo.exit')}</button>
         </div>
       )}
-      <View />
+      <Crash path={path}>
+        <View />
+      </Crash>
     </div>
   );
 }
