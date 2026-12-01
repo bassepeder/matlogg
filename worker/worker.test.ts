@@ -202,6 +202,14 @@ describe('label route', () => {
     });
   });
 
+  it('reads the first number and skips text without one', () => {
+    expect(parseLabelAnswer({ kcal: 250, fat: '12,5 g (3 %)', carbs: 'n/a', protein: '', salt: 1 })).toEqual({
+      kcal: 250,
+      fat: 12.5,
+      salt: 1,
+    });
+  });
+
   it('reports no table, no binding and model failures', async () => {
     expect((await call('/label', photo, answering('{"error":"no_table"}'))).status).toBe(422);
     expect((await call('/label', photo, answering('I cannot read this'))).status).toBe(422);

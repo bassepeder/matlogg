@@ -131,8 +131,9 @@ export function parseLabelAnswer(answer: unknown): Nutrition | null {
   const read: Partial<Record<LabelField, number>> = {};
   for (const k of LABEL_FIELDS) {
     const raw = data[k];
-    const v = typeof raw === 'string' ? Number(raw.replace(',', '.').replace(/[^\d.]/g, '')) : raw;
-    if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 4000) read[k] = v;
+    // "12,5 g (3 %)" is 12.5.
+    const v = typeof raw === 'string' ? Number(raw.replace(',', '.').match(/\d+(\.\d+)?/)?.[0] ?? NaN) : raw;
+    if (amount(v) && v < 4000) read[k] = v;
   }
   const { kj, ...out }: Partial<Record<LabelField, number>> = read;
   const nutrition: Nutrition = out;
