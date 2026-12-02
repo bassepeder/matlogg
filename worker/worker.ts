@@ -559,6 +559,10 @@ async function callTool(
   if (name === 'search_food') {
     const query = isRecord(args) && typeof args.query === 'string' ? args.query.trim().slice(0, 100) : '';
     if (!query) return { result: 'query is required.', failed: true };
+    // Every call here comes from Claude's servers.
+    if (env.COSTLY_LIMIT && !(await env.COSTLY_LIMIT.limit({ key: tokenHash })).success) {
+      return { result: 'Too many searches. Try again in a minute.', failed: true };
+    }
     const [vetduatHits, kassalHits] = await Promise.all([searchVetduat(query, origin), searchKassal(query, env, ctx)]);
     // vetduat zero-pads some barcodes
     const ean = (f: FoundFood) => f.id.replace(/^ean:0*/, '');
