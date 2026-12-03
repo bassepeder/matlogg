@@ -252,6 +252,9 @@ async function share(request: Request, url: URL, env: Env, cors: Cors): Promise<
     const now = Date.now();
     // Named slots sort after any date.
     const oldest = new Date(now - SHARE_KEEP_DAYS * 86_400_000).toISOString().slice(0, 10);
+    // A day ahead allows for time zones.
+    const newest = new Date(now + 2 * 86_400_000).toISOString().slice(0, 10);
+    if (/^\d/.test(slot) && (slot < oldest || slot > newest)) return json({ error: 'date' }, 400, cors);
     await db.batch([
       ...(owner
         ? []
