@@ -3,7 +3,7 @@ import { strToU8, zipSync } from 'fflate';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { db, getSettings, saveSettings } from './db';
-import { importMfp, mapMeals, parseCsv, parseMfp, readMfpFiles } from './mfp';
+import { importMfp, mapMeals, MFP_FOOD_ID, parseCsv, parseMfp, readMfpFiles } from './mfp';
 import { DEFAULT_MEALS, type Entry } from './types';
 
 // Headers as they appear in real exports. The values are made up.
@@ -217,9 +217,9 @@ describe('importMfp', () => {
     const snackId = result.meals[0].id;
     expect((await getSettings()).meals).toEqual([...DEFAULT_MEALS, { id: snackId, name: 'Mid Morning Snack' }]);
     const added = await db.entries.where('date').equals('2025-10-01').sortBy('createdAt');
-    expect(added.map((e) => [e.meal, e.name, e.source, e.grams, e.per100.kcal])).toEqual([
-      ['breakfast', 'MyFitnessPal', 'quick', 100, 300],
-      [snackId, 'MyFitnessPal', 'quick', 100, 150],
+    expect(added.map((e) => [e.meal, e.foodId, e.name, e.source, e.grams, e.per100.kcal])).toEqual([
+      ['breakfast', MFP_FOOD_ID, 'MyFitnessPal', 'quick', 100, 300],
+      [snackId, MFP_FOOD_ID, 'MyFitnessPal', 'quick', 100, 150],
     ]);
     expect(await db.entries.where('date').equals('2025-10-02').toArray()).toEqual([{ ...mine, id }]);
     expect(await db.body.get('2025-10-02')).toEqual({ date: '2025-10-02', weight: 79.9, updatedAt: 1 });

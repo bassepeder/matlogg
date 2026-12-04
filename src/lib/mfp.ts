@@ -246,12 +246,14 @@ export function mapMeals(
   return { ids, added };
 }
 
+export const MFP_FOOD_ID = 'mfp';
+
 // `order` keeps createdAt unique.
 function toEntry(m: MfpMeal, meal: MealId, order: number): Entry {
   return {
     date: m.date,
     meal,
-    foodId: 'quick',
+    foodId: MFP_FOOD_ID,
     name: 'MyFitnessPal',
     source: 'quick',
     grams: 100,
