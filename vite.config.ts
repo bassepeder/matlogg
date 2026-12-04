@@ -1,3 +1,5 @@
+import { execSync } from 'node:child_process';
+
 import { preact } from '@preact/preset-vite';
 /// <reference types="vitest/config" />
 import basicSsl from '@vitejs/plugin-basic-ssl';
@@ -8,6 +10,7 @@ export default defineConfig(({ mode }) => ({
   base: process.env.BASE_PATH ?? '/',
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? 'dev'),
+    __APP_COMMIT__: JSON.stringify(execSync('git rev-parse --short HEAD').toString().trim()),
   },
   plugins: [
     preact(),

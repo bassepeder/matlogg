@@ -902,7 +902,12 @@ function AboutPage({ demo }: { demo: boolean }) {
           {t('settings.aboutProducts2')}
         </p>
         <p>{t('settings.aboutLocal')}</p>
-        <p className="muted">Matlogg {__APP_VERSION__}</p>
+        <p className="muted">
+          Matlogg {__APP_VERSION__} ·{' '}
+          <a href={`https://github.com/bassepeder/matlogg/commit/${__APP_COMMIT__}`} target="_blank" rel="noreferrer">
+            {__APP_COMMIT__}
+          </a>
+        </p>
       </section>
 
       <h3 className="section-title">{t('demo.title')}</h3>
