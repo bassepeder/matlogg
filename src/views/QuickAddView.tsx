@@ -35,7 +35,14 @@ export function QuickAddView(props: { date?: string; meal?: MealId; entry?: Entr
       name: name.trim(),
       source: 'quick',
       grams: 100,
-      per100: { kcal: kcalValue, protein: macros.protein ?? 0, carbs: macros.carbs ?? 0, fat: macros.fat ?? 0 },
+      // Imported quick adds carry nutrients this form doesn't show.
+      per100: {
+        ...e?.per100,
+        kcal: kcalValue,
+        protein: macros.protein ?? 0,
+        carbs: macros.carbs ?? 0,
+        fat: macros.fat ?? 0,
+      },
       createdAt: e?.createdAt ?? Date.now(),
     };
     if (e?.id != null) await db.entries.put({ ...record, id: e.id });
