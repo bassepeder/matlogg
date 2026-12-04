@@ -23,6 +23,7 @@ import { agoLabel, stopSharing } from '../lib/friends';
 import { mealsOf, useMatvaretabellen, useSettings } from '../lib/hooks';
 import { detectLang, getLangSetting, setLangSetting, t, type LangSetting } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
+import { countDays, importMfp, readMfpFiles } from '../lib/mfp';
 import { carbsFromRest, fmt, kcalFromMacros, parseNum, resolveGoals, toInput } from '../lib/nutrition';
 import { back, push } from '../lib/router';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
@@ -40,7 +41,7 @@ const LANG_NAMES = { nb: 'Norsk', en: 'English' } as const;
 
 type GoalForm = { kcal: string; protein: string; carbs: string; fat: string; carbsAuto: boolean };
 
-type Card = 'data';
+type Card = 'data' | 'mfp';
 type Message = { card: Card; text: string; error?: boolean };
 
 function Notice({ message, card }: { message: Message | null; card: Card }) {
@@ -681,6 +682,7 @@ function DataPage({ settings, demo }: { settings: Settings; demo: boolean }) {
   const [message, setMessage] = useState<Message | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const mfpRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     navigator.storage?.persisted?.().then(setPersisted, () => setPersisted(null));
@@ -708,6 +710,30 @@ function DataPage({ settings, demo }: { settings: Settings; demo: boolean }) {
       setMessage({ card: 'data', text: (e as Error).message, error: true });
     } finally {
       if (fileRef.current) fileRef.current.value = '';
+    }
+  }
+
+  async function doMfpImport(files: FileList) {
+    try {
+      const data = await readMfpFiles(files);
+      const days = countDays(data.meals);
+      const body = data.body.length;
+      if (!days && !body) throw new Error(t('mfp.nothing'));
+      const question = [t('mfp.confirm', { days, body })];
+      if (body && data.unit === 'lb') question.push(t('mfp.confirmPounds'));
+      if (body && !data.unit) question.push(t('mfp.confirmKg'));
+      if (!confirm(question.join('\n\n'))) return;
+      const result = await importMfp(data);
+      const text = [
+        t('mfp.imported', { days: result.days, body: result.body }),
+        result.skipped === 1 ? t('mfp.skippedOne') : result.skipped ? t('mfp.skipped', { n: result.skipped }) : '',
+        result.meals.length ? t('mfp.mealsAdded', { meals: result.meals.map((m) => m.name).join(', ') }) : '',
+      ];
+      setMessage({ card: 'mfp', text: text.filter(Boolean).join(' ') });
+    } catch (e) {
+      setMessage({ card: 'mfp', text: (e as Error).message, error: true });
+    } finally {
+      if (mfpRef.current) mfpRef.current.value = '';
     }
   }
 
@@ -761,6 +787,27 @@ function DataPage({ settings, demo }: { settings: Settings; demo: boolean }) {
         )}
         {persisted && <p className="hint">{t('settings.kept')}</p>}
       </section>
+
+      {!demo && (
+        <>
+          <h3 className="section-title">{t('mfp.title')}</h3>
+          <section className="card form">
+            <p className="hint">{t('mfp.hint')}</p>
+            <button className="btn secondary wide" onClick={() => mfpRef.current?.click()}>
+              {t('mfp.import')}
+            </button>
+            <input
+              ref={mfpRef}
+              type="file"
+              accept=".zip,.csv,application/zip,text/csv"
+              multiple
+              hidden
+              onChange={(e) => e.currentTarget.files?.length && doMfpImport(e.currentTarget.files)}
+            />
+            <Notice message={message} card="mfp" />
+          </section>
+        </>
+      )}
 
       {/* Kept at the very bottom, away from the export buttons. */}
       {!demo && (

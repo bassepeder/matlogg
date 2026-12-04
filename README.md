@@ -44,6 +44,8 @@ as any other tracker. What I added on top:
 - Share your days with a friend by sending a link. You see each other's days side by
   side and can copy a meal or a recipe across.
 - Automatic backup, restored on a new phone with a recovery code.
+- Import your history from MyFitnessPal. Its export has meal totals and weigh-ins, but
+  not the foods themselves.
 - Norwegian and English, light and dark.
 
 ## About your data
