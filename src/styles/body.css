@@ -252,9 +252,14 @@
 
   .input {
     min-height: 76px;
-    padding: 8px 44px;
+    /* Room on the right for the unit only. */
+    padding: 8px 40px 8px 8px;
     text-align: center;
     font-size: 40px;
+
+    @media (max-width: 359px) {
+      font-size: 28px;
+    }
     font-weight: 750;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
