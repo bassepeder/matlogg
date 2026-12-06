@@ -135,9 +135,9 @@ describe('reminders', () => {
   const now = 1_800_000_000_000;
   const day = 86_400_000;
 
-  it('nudges to turn backup on after a week', () => {
-    expect(backupNudge(undefined, 6, now)).toBeNull();
-    expect(backupNudge(undefined, 7, now)).toBe('on');
+  it('nudges to turn backup on after three logged days', () => {
+    expect(backupNudge(undefined, 2, now)).toBeNull();
+    expect(backupNudge(undefined, 3, now)).toBe('on');
   });
 
   it('nudges to save the code after three days', () => {

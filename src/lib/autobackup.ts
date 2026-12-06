@@ -180,14 +180,14 @@ export async function markCodeSaved(): Promise<void> {
   if (backup && !backup.saved) await saveSettings({ backup: { ...backup, saved: true } });
 }
 
-export const NUDGE_AFTER_DAYS = 7;
+const NUDGE_AFTER_DAYS = 3;
 const DAY_MS = 86_400_000;
 
-// Returns 'on' after a week of logging without backup, and 'code' if backup has been on
+// Returns 'on' after three logged days without backup, and 'code' if backup has been on
 // for three days without the code being confirmed as saved.
 export function backupNudge(backup: Settings['backup'], loggedDays: number, now = Date.now()): 'on' | 'code' | null {
   if (!backup) return loggedDays >= NUDGE_AFTER_DAYS ? 'on' : null;
-  return !backup.saved && now - backup.created >= 3 * DAY_MS ? 'code' : null;
+  return !backup.saved && now - backup.created >= NUDGE_AFTER_DAYS * DAY_MS ? 'code' : null;
 }
 
 export function nudgeDue(times: number, at: number, now = Date.now()): boolean {
