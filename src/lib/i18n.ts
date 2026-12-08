@@ -237,7 +237,7 @@ const en = {
   'claude.on': 'Claude is connected',
   'claude.urlTitle': 'Connector address',
   'claude.urlHint':
-    'In Claude, open Customize, then Connectors, and add this as a custom connector. Anyone with the address can read and change your recipes, so keep it to yourself. What Claude saves shows up the next time you open Matlogg.',
+    'In Claude, open Customize, then Connectors, and add this as a custom connector. Keep the address to yourself: anyone who has it can read and change your recipes.',
   'claude.disconnect': 'Disconnect',
   'claude.offConfirm':
     'Disconnect Claude? The address stops working and the copy of what Claude can see is deleted from the server. Recipes Claude saved that have not arrived here yet are lost.',
@@ -625,12 +625,12 @@ const en = {
   'settings.deleteAllConfirm':
     'Delete all diary entries, foods, recipes and settings on this device? This cannot be undone. Export to a file first if you want to keep anything.',
   'settings.importConfirm':
-    'Import {entries} diary entries and {foods} foods from {date}? Entries you already have are skipped, and the newest version of each food is kept. The settings in the file are only used if this device has no diary yet.',
+    'Import {entries} diary entries and {foods} foods from {date}? Entries you already have are skipped.',
   'settings.imported': 'File imported. New entries: {added}. Already here: {skipped}.',
   'settings.notBackup': 'This is not a Matlogg export file.',
   'mfp.title': 'Moving from MyFitnessPal',
   'mfp.hint':
-    'Export your data from MyFitnessPal (needs Premium) and pick the zip file from the email. Each meal comes in as one line with its totals, because the export doesn’t include the foods. Weight and measurements go to Body. Days already logged here are skipped.',
+    'Export your data from MyFitnessPal (needs Premium) and pick the zip file from the email. Each meal comes in as one line with its totals.',
   'mfp.import': 'Import from MyFitnessPal',
   'mfp.confirm': 'Import {days} days of food and {body} days of weight and measurements from MyFitnessPal?',
   'mfp.confirmPounds': 'Weights are in pounds and lengths in inches, and will be converted to kg and cm.',
@@ -653,7 +653,7 @@ const en = {
   'settings.and': ' and ',
   'settings.aboutProducts2': '. Open Food Facts data is under the Open Database License.',
   'settings.aboutLocal':
-    'What you log is stored on this device. It only leaves it if you turn on backup, share your days with friends or let Claude see it. Product searches go to the sources above, and a label photo is sent to Cloudflare Workers AI to be read.',
+    'What you log stays on this device unless you turn on backup, sharing or Claude. Searches go to the sources above, and label photos to Cloudflare Workers AI.',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -889,7 +889,7 @@ const nb: Record<MessageKey, string> = {
   'claude.on': 'Claude er koblet til',
   'claude.urlTitle': 'Adresse til koblingen',
   'claude.urlHint':
-    'Åpne Customize i Claude, gå til Connectors og legg til denne som en egendefinert connector. Alle som har adressen kan lese og endre oppskriftene dine, så hold den for deg selv. Det Claude lagrer dukker opp neste gang du åpner Matlogg.',
+    'Åpne Customize i Claude, gå til Connectors og legg til denne som en egendefinert connector. Hold adressen for deg selv: alle som har den kan lese og endre oppskriftene dine.',
   'claude.disconnect': 'Koble fra',
   'claude.offConfirm':
     'Koble fra Claude? Adressen slutter å virke, og kopien av det Claude kan se slettes fra serveren. Oppskrifter Claude har lagret som ikke har kommet hit ennå, går tapt.',
@@ -1279,12 +1279,12 @@ const nb: Record<MessageKey, string> = {
   'settings.deleteAllConfirm':
     'Slette alle dagbokføringer, matvarer, oppskrifter og innstillinger på denne enheten? Dette kan ikke angres. Eksporter til en fil først hvis du vil beholde noe.',
   'settings.importConfirm':
-    'Importere {entries} dagbokoppføringer og {foods} matvarer fra {date}? Oppføringer du allerede har, hoppes over, og den nyeste versjonen av hver matvare beholdes. Innstillingene i filen brukes bare hvis denne enheten ikke har noen dagbok ennå.',
+    'Importere {entries} dagbokoppføringer og {foods} matvarer fra {date}? Oppføringer du allerede har, hoppes over.',
   'settings.imported': 'Filen er importert. Nye oppføringer: {added}. Fantes allerede: {skipped}.',
   'settings.notBackup': 'Dette er ikke en eksportfil fra Matlogg.',
   'mfp.title': 'Bytte fra MyFitnessPal',
   'mfp.hint':
-    'Eksporter dataene dine fra MyFitnessPal (krever Premium) og velg zip-filen fra e-posten. Hvert måltid kommer inn som én linje med summen, fordi eksporten ikke har med matvarene. Vekt og mål havner under Kropp. Dager du allerede har ført her, hoppes over.',
+    'Eksporter dataene dine fra MyFitnessPal (krever Premium) og velg zip-filen fra e-posten. Hvert måltid kommer inn som én linje med summen.',
   'mfp.import': 'Importer fra MyFitnessPal',
   'mfp.confirm': 'Importere {days} dager med mat og {body} dager med vekt og mål fra MyFitnessPal?',
   'mfp.confirmPounds': 'Vekten er i pund og målene i tommer, og blir regnet om til kg og cm.',
@@ -1307,7 +1307,7 @@ const nb: Record<MessageKey, string> = {
   'settings.and': ' og ',
   'settings.aboutProducts2': '. Data fra Open Food Facts er under Open Database License.',
   'settings.aboutLocal':
-    'Det du fører lagres på denne enheten. Det forlater den bare hvis du slår på sikkerhetskopi, deler dagene dine med venner eller lar Claude se det. Produktsøk går til kildene over, og et bilde av en etikett sendes til Cloudflare Workers AI for å bli lest av.',
+    'Det du fører blir på denne enheten med mindre du slår på sikkerhetskopi, deling eller Claude. Søk går til kildene over, og bilder av etiketter til Cloudflare Workers AI.',
 };
 
 const MESSAGES: Record<Lang, Record<MessageKey, string>> = { en, nb };
