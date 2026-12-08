@@ -27,7 +27,8 @@ export default defineConfig(({ mode }) => ({
         scope: '.',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#f4f5f2',
+        // Chrome on Android paints the gesture bar with theme_color, with no dark variant.
+        theme_color: undefined,
         background_color: '#f4f5f2',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
