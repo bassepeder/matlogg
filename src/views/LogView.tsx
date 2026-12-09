@@ -3,13 +3,13 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 
 import { EditedChip, ProcessingChip, imageCors } from '../components/FoodRow';
 import { Icon } from '../components/Icon';
-import { MealPicker, NutrientGrid, TopBar } from '../components/Layout';
+import { MacroCells, NutrientGrid, Segmented, TopBar } from '../components/Layout';
 import { fillMissing } from '../lib/barcode';
 import { mealForTime } from '../lib/dates';
-import { db } from '../lib/db';
+import { db, lastLogged } from '../lib/db';
 import { foodEmoji } from '../lib/foodEmoji';
 import { useMeals, useOnce } from '../lib/hooks';
-import { getLang, portionLabel, t } from '../lib/i18n';
+import { getLang, t } from '../lib/i18n';
 import { isPhoto } from '../lib/image';
 import { apiUrl } from '../lib/lookup';
 import { getFood } from '../lib/matvaretabellen';
@@ -72,10 +72,14 @@ export function LogView(props: Props) {
   const editing = props.entryId != null;
   const loaded = useLiveQuery(
     // Dexie refuses to look up an id that isn't a number.
-    async () => ({ entry: Number.isInteger(props.entryId) ? await db.entries.get(props.entryId!) : undefined }),
-    [props.entryId],
+    async () => ({
+      entry: Number.isInteger(props.entryId) ? await db.entries.get(props.entryId!) : undefined,
+      last: props.foodId && props.foodId !== 'quick' ? await lastLogged(props.foodId) : undefined,
+    }),
+    [props.entryId, props.foodId],
   );
   const entry = loaded?.entry;
+  const last = loaded?.last;
   const foodId = props.foodId ?? entry?.foodId;
 
   // The picture and ingredient list can be filled in after this opens.
@@ -115,9 +119,11 @@ export function LogView(props: Props) {
 
   useLayoutEffect(() => {
     // An ingredient from a shared recipe has no food id.
-    if (ready || !current || (food === undefined && !!foodId) || (editing && !loaded)) return;
+    if (ready || !current || (food === undefined && !!foodId) || !loaded) return;
     const pick = (label: string | undefined, grams?: number) =>
       units.findIndex((u) => u.label === label && (grams == null || Math.abs(u.grams - grams) < 0.01));
+    // Matched by label alone, -1 when the unit is gone.
+    const lastIdx = last?.unitLabel && last.quantity != null ? pick(last.unitLabel) : 0;
     if (entry) {
       setMeal(entry.meal);
       const i = entry.unitLabel ? pick(entry.unitLabel, entry.unitGrams) : -1;
@@ -131,6 +137,9 @@ export function LogView(props: Props) {
     } else if (props.preset?.n != null && pick(props.preset.u) >= 0) {
       setUnitIdx(pick(props.preset.u));
       setQty(toInput(props.preset.n));
+    } else if (last && lastIdx >= 0) {
+      setUnitIdx(lastIdx);
+      setQty(toInput(lastIdx > 0 ? last.quantity! : last.grams));
     } else if (units.length > 1 && units[1].label !== 'package' && !isNutrientUnit(units[1].label)) {
       setUnitIdx(1);
       setQty('1');
@@ -140,7 +149,7 @@ export function LogView(props: Props) {
     setReady(true);
     // `ready` makes this run once, when the data has loaded.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, current, food, foodId, editing, loaded, entry, units, props.preset]);
+  }, [ready, current, food, foodId, loaded, entry, last, units, props.preset]);
 
   if (editing && loaded && !entry) {
     return (

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   db,
   getSettings,
+  lastLogged,
   myFoods,
   ownFoods,
   pruneUnusedFoods,
@@ -93,6 +94,21 @@ describe('removing and restoring a meal', () => {
     expect((await getSettings()).meals?.map((m) => m.id)).toEqual(['breakfast', 'lunch', 'dinner']);
     expect((await db.entries.get(mine))?.meal).toBe('lunch');
     expect((await db.entries.get(other))?.meal).toBe('dinner');
+  });
+});
+
+describe('lastLogged', () => {
+  beforeEach(() => db.entries.clear());
+
+  it('is the newest amount the user picked, not one scaled from a recipe', async () => {
+    await db.entries.bulkAdd([
+      { ...entry('pizza'), createdAt: 1, grams: 100 },
+      { ...entry('pizza'), createdAt: 3, grams: 245, quantity: 0.5, unitLabel: 'package', unitGrams: 490 },
+      { ...entry('pizza'), createdAt: 5, grams: 66.7, group: 'g1' },
+      { ...entry('other'), createdAt: 9, grams: 30 },
+    ]);
+    expect((await lastLogged('pizza'))?.quantity).toBe(0.5);
+    expect(await lastLogged('never')).toBeUndefined();
   });
 });
 

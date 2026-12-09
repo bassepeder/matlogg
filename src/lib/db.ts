@@ -129,6 +129,12 @@ export async function recipeUsage(scanLimit = 3000): Promise<Map<string, number>
   return counts;
 }
 
+// what the log screen opens at. lines scaled from a recipe don't count
+export async function lastLogged(foodId: string): Promise<Entry | undefined> {
+  const entries = await db.entries.where('foodId').equals(foodId).sortBy('createdAt');
+  return entries.reverse().find((e) => !e.group);
+}
+
 export async function copyEntries(entries: Entry[], date: string): Promise<void> {
   const now = Date.now();
   const groups = new Map<string, string>();
