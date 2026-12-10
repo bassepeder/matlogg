@@ -138,7 +138,7 @@ const en = {
   'friends.linkCopied': 'Link copied. Paste it in a message to a friend.',
   'friends.linkText': '{name} shares their food diary with you in Matlogg',
   'friends.sharingHint':
-    'Whoever has your link sees what you log for the last 14 days, your goals and your recipes, and which days you logged anything in the last year. Weight and measurements are never shared.',
+    'Whoever has your link sees what you log for the last 14 days, your goals and your recipes, and which days you logged anything in the last year. Weight and measurements are never shared. Anyone the link is passed on to sees the same. To shut someone out, stop sharing and send a new link to the rest.',
   'friends.stop': 'Stop sharing',
   'friends.stopConfirm':
     'Stop sharing? Your shared days are deleted, and your link stops working for everyone who has it. Sharing again gives you a new link.',
@@ -788,7 +788,7 @@ const nb: Record<MessageKey, string> = {
   'friends.linkCopied': 'Lenken er kopiert. Lim den inn i en melding til en venn.',
   'friends.linkText': '{name} deler matdagboken sin med deg i Matlogg',
   'friends.sharingHint':
-    'De som har lenken din ser det du fører de siste 14 dagene, målene dine og oppskriftene dine, og hvilke dager du har ført noe det siste året. Vekt og kroppsmål deles aldri.',
+    'De som har lenken din ser det du fører de siste 14 dagene, målene dine og oppskriftene dine, og hvilke dager du har ført noe det siste året. Vekt og kroppsmål deles aldri. Alle som får lenken sendt videre, ser det samme. Vil du stenge noen ute, stopper du delingen og sender en ny lenke til resten.',
   'friends.stop': 'Stopp deling',
   'friends.stopConfirm':
     'Stoppe delingen? De delte dagene dine slettes, og lenken slutter å virke for alle som har den. Deler du igjen, får du en ny lenke.',
