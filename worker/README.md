@@ -1,8 +1,8 @@
 # The worker
 
-The app runs in the browser, and a few things can't be done from there: VetDuAt refuses
-other sites, Kassalapp needs a secret key, and shared days need somewhere to live. This
-Cloudflare Worker does those.
+The app runs in the browser, and a few things can't be done from there: VetDuAt and
+Garmin refuse other sites, Kassalapp needs a secret key, and shared days need somewhere
+to live. This Cloudflare Worker does those.
 
 | Route       | What it does                                   |
 | ----------- | ---------------------------------------------- |
@@ -12,6 +12,7 @@ Cloudflare Worker does those.
 | `/share/*`  | Stores shared days and backups                 |
 | `/mcp/*`    | Claude's connector                             |
 | `/inbox/*`  | Recipes and logged foods for Claude            |
+| `/garmin/*` | Passes requests on to Garmin                   |
 
 ## VetDuAt
 
@@ -59,6 +60,13 @@ deletes the token, the copy and anything still waiting.
 
 Matvaretabellen is bundled into the worker from `public/data`, so deploy again after
 updating it.
+
+## Garmin
+
+Garmin's [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api)
+refuses calls from a browser. The worker passes on four of them: trading the user's key for
+a token, weigh-ins, activities and daily summaries. It doesn't store the key, the token or
+the answers.
 
 ## Deploying your own
 

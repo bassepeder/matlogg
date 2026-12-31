@@ -171,6 +171,37 @@ describe('kassalapp route', () => {
   });
 });
 
+describe('Garmin route', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('passes the key and the query on', async () => {
+    const fetchMock = upstream('[]');
+    vi.stubGlobal('fetch', fetchMock);
+    const headers = { Authorization: 'Bearer abc' };
+    const res = await call('/garmin/activitylist-service/activities/search/activities?startDate=2026-12-17', {
+      headers,
+    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(
+      'https://personal.connectapi.garmin.com/activitylist-service/activities/search/activities?startDate=2026-12-17',
+    );
+    expect(sentHeaders(init).get('Authorization')).toBe('Bearer abc');
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    const preflight = await call('/garmin/x', { method: 'OPTIONS' });
+    expect(preflight.headers.get('Access-Control-Allow-Headers')).toContain('Authorization');
+  });
+
+  it('keeps the status and refuses other paths', async () => {
+    const fetchMock = upstream('', { status: 401 });
+    vi.stubGlobal('fetch', fetchMock);
+    const token = '/garmin/personalapitoken-service/personal-api/personal-api-key/token';
+    expect((await call(token, { method: 'POST' })).status).toBe(401);
+    expect((await call(token)).status).toBe(404);
+    expect((await call('/garmin/sleep-service/sleep/dailySleep')).status).toBe(404);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('label route', () => {
   const photo: RequestInit = {
     method: 'POST',

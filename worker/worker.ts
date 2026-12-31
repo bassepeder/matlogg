@@ -35,6 +35,10 @@ const KASSAL = 'https://kassal.app/api/v1';
 const KASSAL_TTL = 30 * 24 * 60 * 60;
 const KASSAL_MISS_TTL = 24 * 60 * 60;
 
+const GARMIN = 'https://personal.connectapi.garmin.com';
+const GARMIN_ROUTES =
+  /^(POST \/personalapitoken-service\/personal-api\/personal-api-key\/token|GET \/weight-service\/weight\/range\/[\d-]+\/[\d-]+|GET \/activitylist-service\/activities\/search\/activities|GET \/usersummary-service\/v2\/dailysummaries)$/;
+
 const LABEL_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 const LABEL_MAX_BYTES = 4 * 1024 * 1024;
 const LABEL_FIELDS = ['kcal', 'kj', 'fat', 'satFat', 'carbs', 'sugar', 'fiber', 'protein', 'salt'] as const;
@@ -719,12 +723,28 @@ async function inbox(request: Request, url: URL, env: Env, cors: Cors): Promise<
   return json({ error: 'method' }, 405, cors);
 }
 
+// Garmin refuses calls from a browser.
+async function garmin(request: Request, url: URL, cors: Cors): Promise<Response> {
+  const path = url.pathname.slice('/garmin'.length);
+  if (!GARMIN_ROUTES.test(`${request.method} ${path}`)) return json({ error: 'not_found' }, 404, cors);
+  let res: Response;
+  try {
+    res = await fetch(GARMIN + path + url.search, {
+      method: request.method,
+      headers: { Authorization: request.headers.get('Authorization') ?? '', Accept: '*/*' },
+    });
+  } catch {
+    return json({ error: 'unreachable' }, 502, cors);
+  }
+  return new Response(await res.text(), { status: res.status, headers: { ...cors, 'Cache-Control': 'no-store' } });
+}
+
 function corsHeaders(origin: string): Cors {
   const allow = ALLOW_ORIGINS.length === 0 ? '*' : ALLOW_ORIGINS.includes(origin) ? origin : ALLOW_ORIGINS[0];
   return {
     'Access-Control-Allow-Origin': allow,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Write-Key',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Write-Key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -830,6 +850,7 @@ export default {
     if (url.pathname === '/label') return readLabel(request, env, cors);
     if (url.pathname.startsWith('/share/')) return share(request, url, env, cors);
     if (url.pathname.startsWith('/inbox/')) return inbox(request, url, env, cors);
+    if (url.pathname.startsWith('/garmin/')) return garmin(request, url, cors);
     const gtin = url.pathname.match(/^\/api\/images\/gtin\/(\d{8,14})$/)?.[1];
     if (gtin) return imageByGtin(gtin, ctx, cors);
     if (url.pathname.startsWith('/api/')) return vetduat(request, url, cors);
