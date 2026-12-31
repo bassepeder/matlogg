@@ -7,9 +7,12 @@ import {
   fmtMetric,
   goalDirection,
   goalProgress,
+  isCurrent,
+  lastMaintenance,
   latestValues,
   previousValue,
   relativeDay,
+  startingBurn,
   suggestCalories,
   trendAt,
   weeklyChangeAt,
@@ -180,6 +183,27 @@ describe('estimateMaintenance', () => {
     const m = estimateMaintenance(weightTrend(ramp(60, 0)), food, day(59))!;
     expect(m.kcal).toBe(2000);
   });
+
+  it('keeps the last number through a break', () => {
+    const series = weightTrend(ramp(40, 0.1));
+    const back = day(80);
+    expect(estimateMaintenance(series, intake(2000, 40), back)).toBeNull();
+    const m = lastMaintenance(series, intake(2000, 40), back)!;
+    expect([m.kcal, m.until, isCurrent(m, back)]).toEqual([2770, day(39), false]);
+    expect(isCurrent(estimateMaintenance(series, intake(2000, 40), day(41))!, day(41))).toBe(true);
+  });
+
+  it('keeps weight gained while nothing was logged out of the last number', () => {
+    const gained = Array.from({ length: 12 }, (_, i) => w(40 + i, 86 + i * 0.3));
+    const m = lastMaintenance(weightTrend([...ramp(40, 0.1), ...gained]), intake(2000, 40), day(60))!;
+    expect([m.kcal, m.until]).toEqual([2770, day(39)]);
+  });
+
+  it('has no last number when there was never enough data', () => {
+    expect(lastMaintenance([], intake(2000), today)).toBeNull();
+    expect(lastMaintenance(weightTrend(ramp(15, 0.1)), intake(2000), today)).toBeNull();
+    expect(lastMaintenance(weightTrend(ramp(60, 0.1)), new Map(), today)).toBeNull();
+  });
 });
 
 describe('helpers', () => {
@@ -196,6 +220,24 @@ describe('helpers', () => {
     expect(low.kcal).toBe(1200);
     expect(low.weekly).toBeCloseTo(-0.27, 2);
     expect([goalDirection(84, 80), goalDirection(62, 65), goalDirection(80.3, 80)]).toEqual([-1, 1, 0]);
+  });
+
+  it('estimates the burn from body details', () => {
+    const today = '2026-12-31';
+    const body = { height: 180, born: 1991 };
+    expect(startingBurn(80, { ...body, sex: 'male' }, today)).toBe(2460);
+    expect(startingBurn(80, { ...body, sex: 'female' }, today)).toBe(2220);
+    expect(startingBurn(80, body, today)).toBe(2340);
+    expect(startingBurn(80, { ...body, sex: 'male', activity: 'some' }, today)).toBe(2810);
+    expect(startingBurn(80, { ...body, sex: 'male', activity: 'high' }, today)).toBe(3160);
+  });
+
+  it('has no estimate without height and birth year, or for anyone who may be under 18', () => {
+    const today = '2026-12-31';
+    expect(startingBurn(80, { height: 180 }, today)).toBeNull();
+    expect(startingBurn(80, { born: 1991 }, today)).toBeNull();
+    expect(startingBurn(60, { height: 170, born: 2008 }, today)).toBeNull();
+    expect(startingBurn(60, { height: 170, born: 2007 }, today)).not.toBeNull();
   });
 
   it('computes BMI from kg and cm', () => {

@@ -15,7 +15,7 @@ export interface NewsItem {
   link?: { path: string; text: Text };
 }
 
-// Newest first, with a higher id each time.
+// Newest first. Entries in the same update share an id.
 export const NEWS = news as NewsItem[];
 
 const SEEN_KEY = 'matlogg.newsSeen';

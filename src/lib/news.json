@@ -20,6 +20,26 @@
     }
   },
   {
+    "id": 2,
+    "date": "2026-12-31",
+    "icon": "body",
+    "title": {
+      "en": "A calorie estimate from the start",
+      "nb": "Kalorianslag fra første dag"
+    },
+    "text": {
+      "en": "Until you have three weeks of weigh-ins and food, Matlogg can now estimate the calories you burn from your weight, height, age and activity. Set a goal weight to get a suggested calorie goal too.",
+      "nb": "Før du har tre uker med veiinger og mat, kan Matlogg nå anslå kaloriforbruket ditt ut fra vekt, høyde, alder og aktivitet. Setter du en målvekt, får du også forslag til et kalorimål."
+    },
+    "link": {
+      "path": "/body",
+      "text": {
+        "en": "Go to Body",
+        "nb": "Gå til Kropp"
+      }
+    }
+  },
+  {
     "id": 1,
     "date": "2026-12-13",
     "icon": "diary",

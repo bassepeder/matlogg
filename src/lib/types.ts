@@ -142,7 +142,13 @@ export interface BodySettings {
   // The trend weight when the goal was set.
   goalStart?: number;
   height?: number;
+  // the year
+  born?: number;
+  sex?: 'female' | 'male';
+  activity?: Activity;
 }
+
+export type Activity = 'low' | 'some' | 'high';
 
 export interface ShareIdentity {
   feed: string;

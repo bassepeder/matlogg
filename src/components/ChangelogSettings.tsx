@@ -8,11 +8,11 @@ export function ChangelogSettings({ demo }: { demo: boolean }) {
   const format = new Intl.DateTimeFormat(locale(), { dateStyle: 'long' });
   return (
     <div className="card changelog">
-      {NEWS.map((item) => (
+      {NEWS.map((item, i) => (
         <NewsEntry
-          key={item.id}
+          key={item.title.en}
           item={item}
-          date={format.format(fromISODate(item.date))}
+          date={item.id === NEWS[i - 1]?.id ? undefined : format.format(fromISODate(item.date))}
           onLink={demo ? undefined : push}
         />
       ))}

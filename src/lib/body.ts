@@ -1,5 +1,6 @@
 import { addDays, fromISODate, todayISO } from './dates';
 import { locale, t } from './i18n';
+import type { Activity, BodySettings } from './types';
 
 export const METRICS = ['weight', 'fat', 'waist', 'hips', 'chest', 'neck', 'arm', 'thigh'] as const;
 export type BodyMetric = (typeof METRICS)[number];
@@ -155,7 +156,14 @@ export interface Maintenance {
   weekly: number;
   days: number;
   logged: number;
+  // the last day it covers
+  until: string;
 }
+
+// How long an estimate counts as current without a new weigh-in.
+const CURRENT_DAYS = 8;
+
+export const isCurrent = (m: Maintenance, today = todayISO()) => dayDiff(m.until, today) <= CURRENT_DAYS;
 
 // What you ate minus the energy in the weight change.
 export function estimateMaintenance(
@@ -167,7 +175,7 @@ export function estimateMaintenance(
   const yesterday = addDays(today, -1);
   const last = series[series.length - 1].date;
   const end = last < yesterday ? last : yesterday;
-  if (dayDiff(end, yesterday) > 7) return null;
+  if (dayDiff(end, today) > CURRENT_DAYS) return null;
   const fit = fitWeight(series, end);
   if (!fit) return null;
   const days = dayDiff(fit.start, end) + 1;
@@ -185,7 +193,36 @@ export function estimateMaintenance(
   const intake = full.reduce((s, k) => s + k, 0) / full.length;
   const kcal = intake - fit.kgPerDay * KCAL_PER_KG;
   if (kcal < 800 || kcal > 6000) return null;
-  return { kcal: Math.round(kcal / 10) * 10, intake, weekly: fit.kgPerDay * 7, days, logged: full.length };
+  return { kcal: Math.round(kcal / 10) * 10, intake, weekly: fit.kgPerDay * 7, days, logged: full.length, until: end };
+}
+
+// The newest one there was enough data for.
+export function lastMaintenance(
+  series: TrendPoint[],
+  kcalByDay: Map<string, number>,
+  today = todayISO(),
+): Maintenance | null {
+  if (!series.length) return null;
+  const last = series[series.length - 1].date;
+  for (let d = last < today ? last : addDays(today, -1); d > series[0].date; d = addDays(d, -1)) {
+    // Weight gained while nothing was logged would count against the days before.
+    const m = kcalByDay.get(d) ? estimateMaintenance(series, kcalByDay, addDays(d, 1)) : null;
+    if (m) return m;
+  }
+  return null;
+}
+
+const ACTIVITY_FACTOR: Record<Activity, number> = { low: 1.4, some: 1.6, high: 1.8 };
+
+// The Mifflin-St Jeor formula. It was made from people aged 19 and up.
+export function startingBurn(weight: number, body: BodySettings, today = todayISO()): number | null {
+  if (body.height == null || body.born == null) return null;
+  const age = Number(today.slice(0, 4)) - body.born;
+  if (age < 19) return null;
+  // halfway between the two when it isn't given
+  const sex = body.sex === 'male' ? 5 : body.sex === 'female' ? -161 : -78;
+  const resting = 10 * weight + 6.25 * body.height - 5 * age + sex;
+  return Math.round((resting * ACTIVITY_FACTOR[body.activity ?? 'low']) / 10) * 10;
 }
 
 export function weeklyChangeAt(kcal: number, maintenance: number): number {
@@ -213,6 +250,9 @@ export function goalDirection(trend: number, goalWeight: number): -1 | 0 | 1 {
 export function bmi(weight: number, heightCm: number): number {
   return weight / (heightCm / 100) ** 2;
 }
+
+// Below this counts as underweight.
+export const LOWEST_BMI = 18.5;
 
 export function latestValues(
   entries: BodyEntry[],

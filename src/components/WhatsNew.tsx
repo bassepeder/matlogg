@@ -65,7 +65,7 @@ function NewsSheet({ news, onClose }: { news: NewsItem[]; onClose: () => void })
       >
         <h2 id="news-title">{t('news.title')}</h2>
         {news.map((item) => (
-          <NewsEntry key={item.id} item={item} onLink={closeAndPush} />
+          <NewsEntry key={item.title.en} item={item} onLink={closeAndPush} />
         ))}
         <button className="btn primary wide" onClick={onClose}>
           {t('news.close')}

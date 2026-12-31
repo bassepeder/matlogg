@@ -106,6 +106,7 @@ export function Segmented<T extends string>({
       {options.map((o) => (
         <button
           key={o.id}
+          type="button"
           role="radio"
           aria-checked={value === o.id}
           className={value === o.id ? 'on' : ''}

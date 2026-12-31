@@ -15,9 +15,8 @@ import { lastBackupAt, subscribeBackup } from '../lib/autobackup';
 import { isDemo } from '../lib/demo';
 import { agoLabel } from '../lib/friends';
 import { useSettings } from '../lib/hooks';
-import { detectLang, getLang, getLangSetting, t } from '../lib/i18n';
+import { detectLang, getLangSetting, t } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
-import { NEWS } from '../lib/news';
 import { fmt, resolveGoals } from '../lib/nutrition';
 import { back, push } from '../lib/router';
 import { getTheme } from '../lib/theme';
@@ -126,7 +125,7 @@ function Menu({ settings, demo }: { settings: Settings; demo: boolean }) {
           <MenuRow
             icon="calendar"
             title={pageTitle('changelog')}
-            sub={NEWS[0].title[getLang()]}
+            sub={t('settings.menuChangelog')}
             onClick={() => push('/settings/changelog')}
           />
           <MenuRow

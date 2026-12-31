@@ -14,13 +14,17 @@ import {
   goalProgress,
   hasValue,
   inRange,
+  isCurrent,
+  lastMaintenance,
   latestValues,
+  LOWEST_BMI,
   MEASURES,
   metricLabel,
   METRIC_UNIT,
   METRICS,
   relativeDay,
   shortDate,
+  startingBurn,
   suggestCalories,
   weeklyChangeAt,
   weeklyRate,
@@ -28,6 +32,7 @@ import {
   withUnit,
   type BodyEntry,
   type BodyMetric,
+  type Maintenance,
   type TrendPoint,
 } from '../lib/body';
 import { addDays, capitalize, dayLabel, fromISODate } from '../lib/dates';
@@ -38,7 +43,7 @@ import { locale, t } from '../lib/i18n';
 import { entryNutrients, fmt, fmtKcal, parseNum, resolveGoals, toInput } from '../lib/nutrition';
 import { back, push, useRoute } from '../lib/router';
 import { store, stored } from '../lib/storage';
-import type { BodySettings } from '../lib/types';
+import type { Activity, BodySettings, Entry } from '../lib/types';
 
 const HISTORY_SHOWN = 10;
 
@@ -59,17 +64,26 @@ function historyLabel(iso: string, today: string): string {
 
 const kg = (v: number) => withUnit('weight', fmtMetric('weight', v));
 
+function kcalByDay(entries: Entry[]): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const e of entries) map.set(e.date, (map.get(e.date) ?? 0) + entryNutrients(e).kcal);
+  return map;
+}
+
+async function measureBurn(today: string): Promise<Maintenance | null> {
+  const series = weightTrend(await db.body.toArray());
+  const recent = await db.entries.where('date').between(addDays(today, -35), today, true, true).toArray();
+  return (
+    estimateMaintenance(series, kcalByDay(recent), today) ??
+    lastMaintenance(series, kcalByDay(await db.entries.toArray()), today)
+  );
+}
+
 export function BodyView() {
   const today = useToday();
   const settings = useSettingsState();
   const entries = useLiveQuery(() => db.body.orderBy('date').toArray(), []);
-  const foodFrom = addDays(today, -35);
-  const food = useLiveQuery(() => db.entries.where('date').between(foodFrom, today, true, true).toArray(), [foodFrom]);
-  const kcalByDay = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const e of food ?? []) map.set(e.date, (map.get(e.date) ?? 0) + entryNutrients(e).kcal);
-    return map;
-  }, [food]);
+  const measured = useLiveQuery(() => measureBurn(today), [today]);
   const series = useMemo(() => weightTrend(entries ?? []), [entries]);
   const body = settings?.body ?? {};
   const goals = resolveGoals((settings ?? DEFAULT_SETTINGS).goals);
@@ -108,7 +122,7 @@ export function BodyView() {
   }
 
   const list = entries ?? [];
-  const loaded = entries !== undefined && settings !== undefined && food !== undefined;
+  const loaded = entries !== undefined && settings !== undefined && measured !== undefined;
   const available = METRICS.filter((m) => list.some((e) => hasValue(e, m)));
   const shownMetric = available.includes(metric) ? metric : (available[0] ?? 'weight');
 
@@ -167,11 +181,12 @@ export function BodyView() {
             </section>
             <MaintenanceCard
               series={series}
-              kcalByDay={kcalByDay}
+              measured={measured ?? null}
               today={today}
               goalKcal={goals.kcal}
-              goalWeight={body.goalWeight}
+              body={body}
               onSetGoal={(kcal) => saveGoals({ kcal })}
+              onDetails={openGoal}
             />
             <MeasuresCard
               entries={list}
@@ -400,24 +415,28 @@ function ChartPanel({
 
 function MaintenanceCard({
   series,
-  kcalByDay,
+  measured,
   today,
   goalKcal,
-  goalWeight,
+  body,
   onSetGoal,
+  onDetails,
 }: {
   series: TrendPoint[];
-  kcalByDay: Map<string, number>;
+  measured: Maintenance | null;
   today: string;
   goalKcal: number;
-  goalWeight?: number;
+  body: BodySettings;
   onSetGoal: (kcal: number) => void;
+  onDetails: () => void;
 }) {
-  const m = estimateMaintenance(series, kcalByDay, today);
-  const suggestion =
-    m && goalWeight != null && series.length
-      ? suggestCalories(m.kcal, goalDirection(series[series.length - 1].trend, goalWeight))
-      : null;
+  const { goalWeight, height } = body;
+  const trend = series.at(-1)?.trend;
+  const current = !!measured && isCurrent(measured, today);
+  const burn = measured?.kcal ?? (trend == null ? null : startingBurn(trend, body, today));
+  const direction = goalWeight == null || trend == null ? null : goalDirection(trend, goalWeight);
+  const tooLow = direction === -1 && height != null && bmi(goalWeight!, height) < LOWEST_BMI;
+  const suggestion = burn == null || direction == null || tooLow ? null : suggestCalories(burn, direction);
   const suggestText = suggestion
     ? suggestion.weekly === 0
       ? t('body.suggestHold', { kcal: fmtKcal(suggestion.kcal) })
@@ -427,8 +446,8 @@ function MaintenanceCard({
         })
     : '';
   let goalLine = '';
-  if (m) {
-    const change = weeklyChangeAt(goalKcal, m.kcal);
+  if (burn != null) {
+    const change = weeklyChangeAt(goalKcal, burn);
     const vars = { goal: fmtKcal(goalKcal), kg: fmtMetric('weight', Math.abs(change)) };
     goalLine =
       Math.abs(change) < 0.05
@@ -439,11 +458,22 @@ function MaintenanceCard({
   }
   return (
     <section className="card body-maint">
-      <h3 className="section-title inline">{t('body.maintTitle')}</h3>
-      {m ? (
+      <div className="maint-head">
+        <h3 className="section-title inline">{t('body.maintTitle')}</h3>
+        {burn != null && (
+          <span className={`maint-chip${current ? ' on' : ''}`}>
+            {!measured
+              ? t('body.chipEstimate')
+              : current
+                ? t('body.chipMeasured')
+                : t('body.chipOld', { date: shortDate(measured.until, today) })}
+          </span>
+        )}
+      </div>
+      {burn != null ? (
         <>
           <div className="maint-number">
-            <span className="big-number">≈ {fmtKcal(m.kcal)}</span>
+            <span className="big-number">≈ {fmtKcal(burn)}</span>
             <span className="muted">{t('body.maintValue')}</span>
           </div>
           <p className="maint-goal">{goalLine}</p>
@@ -456,17 +486,40 @@ function MaintenanceCard({
               </button>
             </div>
           )}
+          {tooLow && <p className="maint-goal">{t('body.goalTooLow')}</p>}
           <p className="hint">
-            {t('body.maintHint', {
-              days: m.days,
-              intake: fmtKcal(m.intake),
-              logged: m.logged,
-              change: fmtDelta('weight', m.weekly),
-            })}
+            {!measured
+              ? t('body.startHint', {
+                  activity: t(`body.activity.${body.activity ?? 'low'}`).toLocaleLowerCase(locale()),
+                })
+              : current
+                ? t('body.maintHint', {
+                    days: measured.days,
+                    intake: fmtKcal(measured.intake),
+                    logged: measured.logged,
+                    change: fmtDelta('weight', measured.weekly),
+                  })
+                : t('body.oldHint')}
           </p>
+          {!current && (
+            <p className="maint-next">
+              <Icon name="body" size={18} />
+              {t(measured ? 'body.oldNext' : 'body.startNext')}
+            </p>
+          )}
         </>
       ) : (
-        <p className="hint">{t('body.maintEmpty')}</p>
+        <>
+          <p className="hint">{t('body.maintEmpty')}</p>
+          {trend != null &&
+            (height == null || body.born == null ? (
+              <button className="btn secondary maint-start" onClick={onDetails}>
+                {t('body.startButton')}
+              </button>
+            ) : (
+              <p className="hint">{t('body.startAdults')}</p>
+            ))}
+        </>
       )}
     </section>
   );
@@ -618,15 +671,22 @@ function History({
 function GoalSheet({ body, trend, onClose }: { body: BodySettings; trend?: number; onClose: () => void }) {
   const [goal, setGoal] = useState(toInput(body.goalWeight));
   const [height, setHeight] = useState(toInput(body.height));
+  const [born, setBorn] = useState(body.born ? String(body.born) : '');
+  const [sex, setSex] = useState<'female' | 'male' | 'none'>(body.sex ?? 'none');
+  const [activity, setActivity] = useState<Activity>(body.activity ?? 'low');
+  const thisYear = new Date().getFullYear();
   const g = parseNum(goal);
   const h = parseNum(height);
+  const b = parseNum(born);
   // text that isn't a number is an error, not an empty field
   const bad =
     goal.trim() && !(g != null && inRange('weight', g))
       ? metricLabel('weight')
       : height.trim() && !(h != null && h >= 100 && h <= 250)
         ? t('body.height')
-        : null;
+        : born.trim() && !(b != null && Number.isInteger(b) && b > thisYear - 120 && b <= thisYear)
+          ? t('body.born')
+          : null;
 
   useEscape(onClose);
 
@@ -641,6 +701,9 @@ function GoalSheet({ body, trend, onClose }: { body: BodySettings; trend?: numbe
         // The progress bar starts from where you are when the goal is set or changed.
         goalStart: g == null ? undefined : changed || body.goalStart == null ? trend : body.goalStart,
         height: h,
+        born: b,
+        sex: sex === 'none' ? undefined : sex,
+        activity,
       },
     });
     onClose();
@@ -667,16 +730,46 @@ function GoalSheet({ body, trend, onClose }: { body: BodySettings; trend?: numbe
           />
         </label>
         <p className="hint">{t('body.goalHint')}</p>
-        <label>
-          <span className="field-label">{t('body.height')}</span>
-          <input
-            className="input"
-            inputMode="decimal"
-            value={height}
-            onChange={(e) => setHeight(e.currentTarget.value)}
+        <div className="grid2">
+          <label>
+            <span className="field-label">{t('body.height')}</span>
+            <input
+              className="input"
+              inputMode="decimal"
+              value={height}
+              onChange={(e) => setHeight(e.currentTarget.value)}
+            />
+          </label>
+          <label>
+            <span className="field-label">{t('body.born')}</span>
+            <input
+              className="input"
+              inputMode="numeric"
+              value={born}
+              onChange={(e) => setBorn(e.currentTarget.value)}
+            />
+          </label>
+        </div>
+        <div>
+          <span className="field-label">{t('body.sex')}</span>
+          <Segmented
+            label={t('body.sex')}
+            value={sex}
+            onChange={setSex}
+            options={(['female', 'male', 'none'] as const).map((id) => ({ id, label: t(`body.sex.${id}`) }))}
           />
-        </label>
-        <p className="hint">{t('body.heightHint')}</p>
+        </div>
+        <div>
+          <span className="field-label">{t('body.activity')}</span>
+          <Segmented
+            label={t('body.activity')}
+            value={activity}
+            onChange={setActivity}
+            options={(['low', 'some', 'high'] as const).map((id) => ({ id, label: t(`body.activity.${id}`) }))}
+          />
+          <p className="hint">{t(`body.activityHint.${activity}`)}</p>
+        </div>
+        <p className="hint">{t('body.detailsHint')}</p>
         {bad && <p className="notice error">{t('body.errRange', { metric: bad })}</p>}
         <div className="button-row">
           <button type="submit" className="btn primary" disabled={!!bad}>
