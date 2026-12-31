@@ -156,6 +156,20 @@ describe('kassalapp route', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('asks for the prices of many barcodes at once', async () => {
+    const fetchMock = upstream('{"data":[]}');
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await call('/kassal/prices?eans=7038010001642,7020655841165,x,7038010001642', undefined, env);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://kassal.app/api/v1/products/prices-bulk');
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(String(init?.body))).toEqual({ eans: ['7020655841165', '7038010001642'], days: 1 });
+    expect(sentHeaders(init).get('Authorization')).toBe('Bearer test-key');
+    expect(res.headers.get('Cache-Control')).toBe('public, max-age=43200');
+    expect(await (await call('/kassal/prices?eans=abc', undefined, env)).json()).toEqual({ data: [] });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('skips short searches and does not cache errors', async () => {
     const fetchMock = upstream('{"message":"Too Many Attempts."}', { status: 429 });
     vi.stubGlobal('fetch', fetchMock);

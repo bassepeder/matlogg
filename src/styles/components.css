@@ -278,7 +278,8 @@
 }
 
 .edited-chip,
-.processing-chip {
+.processing-chip,
+.lowest-chip {
   flex-shrink: 0;
   display: inline-block;
   margin-left: 6px;
@@ -596,6 +597,14 @@
   background: var(--danger);
   color: #fff;
   font-weight: 600;
+  /* or a sliver of it shows along the edge */
+  visibility: hidden;
+  transition: visibility 0s 0.2s;
+
+  &.shown {
+    visibility: visible;
+    transition: none;
+  }
 }
 
 .swipe-content {

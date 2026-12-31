@@ -51,7 +51,7 @@ export function SwipeRow({
   return (
     <li className="swipe">
       <button
-        className="swipe-delete"
+        className={offset ? 'swipe-delete shown' : 'swipe-delete'}
         style={{ width: `${ACTION_WIDTH}px` }}
         onClick={onDelete}
         tabIndex={open ? 0 : -1}

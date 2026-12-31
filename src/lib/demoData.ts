@@ -14,6 +14,7 @@ import {
   type Ingredient,
   type Nutrients,
   type Settings,
+  type ShoppingItem,
 } from './types';
 
 // The same seed gives the same diary.
@@ -231,6 +232,17 @@ function recipes(): Food[] {
   ].map((r) => ({ ...r, updatedAt: 0 }));
 }
 
+function shoppingList(): ShoppingItem[] {
+  const product = ({ id, name, brand, ean, image }: Item) => ({ id, foodId: id, name, brand, ean, image });
+  return [
+    { ...product(F.milk), amount: '2 stk' },
+    product(F.oats),
+    { id: 'demo-carrots', name: 'Gulrøtter', amount: '1 kg' },
+    { id: 'demo-paper', name: 'Dopapir' },
+    { ...product(F.cheese), done: true },
+  ];
+}
+
 function diary(today: string, days: number, seed: number, appetite: number): Entry[] {
   const rnd = random(seed);
   const [taco, bolognese] = recipes();
@@ -439,6 +451,7 @@ export function buildDemo(today = todayISO()): DemoData {
       goals: resolveGoals(goals),
       body: { goalWeight: 80, goalStart: 91.8, height: 180 },
       friends: [kari.friend, jonas.friend],
+      shopping: shoppingList(),
     },
     foods,
     entries: diary(today, DEMO_DAYS, 20261, 1.3),

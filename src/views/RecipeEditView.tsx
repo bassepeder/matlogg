@@ -16,6 +16,7 @@ import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
 import { buildRecipeFood, rawWeight, recipeTotals, recipeWeight } from '../lib/recipe';
 import { back, replace, useConfirmLeave } from '../lib/router';
 import { shareFood } from '../lib/share';
+import { addToShopping, fromIngredients } from '../lib/shopping';
 import type { Ingredient } from '../lib/types';
 import { logPath } from './AddView';
 
@@ -35,6 +36,7 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
   const [error, setError] = useState('');
   const once = useOnce();
   const [info, setInfo] = useState('');
+  const [onList, setOnList] = useState(false);
 
   useEffect(() => {
     if (ready || !existing) return;
@@ -178,6 +180,16 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
           <button className="add-link" onClick={() => setPicker({ mode: 'add' })}>
             <Icon name="plus" size={18} /> {t('recipe.addIngredient')}
           </button>
+          {ingredients.length > 0 && (
+            <button
+              className="add-link secondary"
+              disabled={onList}
+              onClick={() => addToShopping(fromIngredients(ingredients)).then(() => setOnList(true))}
+            >
+              <Icon name={onList ? 'check' : 'cart'} size={18} />
+              {t(onList ? 'shopping.fromRecipeDone' : 'shopping.fromRecipe')}
+            </button>
+          )}
         </section>
 
         {ingredients.length > 0 && weight > 0 && (

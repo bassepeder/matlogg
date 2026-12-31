@@ -38,6 +38,8 @@ tracker.
 - Recipes, your own foods, and a quick "just add 400 kcal" for the days you can't be
   bothered.
 - It picks up your usual breakfast and suggests it.
+- A shopping list you can fill from a recipe. It shows prices for products in the stores
+  that publish them.
 - Weight and body measurements with a trend line that ignores daily noise. After a
   few weeks it works out how many calories you really burn, from what you ate and
   what the scale did, and suggests a calorie goal from that.
@@ -71,6 +73,9 @@ Garmin only goes one way. The app fetches your weigh-ins, workouts and calories 
 with a key you make in Garmin Connect, and sends nothing about you back. The key is kept
 on the phone and in the encrypted backup. Requests pass through the server, which doesn't
 store them.
+
+Prices on the shopping list come from Kassalapp. The server passes on the barcodes on
+your list, and nothing about who asked.
 
 If you lose the phone and never saved the recovery code, the diary is gone and nobody
 can get it back for you. The app nags you about this on purpose.

@@ -6,16 +6,15 @@ import { NewsEntry } from './WhatsNew';
 
 export function ChangelogSettings({ demo }: { demo: boolean }) {
   const format = new Intl.DateTimeFormat(locale(), { dateStyle: 'long' });
-  return (
-    <div className="card changelog">
-      {NEWS.map((item, i) => (
-        <NewsEntry
-          key={item.title.en}
-          item={item}
-          date={item.id === NEWS[i - 1]?.id ? undefined : format.format(fromISODate(item.date))}
-          onLink={demo ? undefined : push}
-        />
-      ))}
-    </div>
-  );
+  const dates = [...new Set(NEWS.map((item) => item.date))];
+  return dates.map((date) => (
+    <section key={date}>
+      <h2 className="section-title">{format.format(fromISODate(date))}</h2>
+      <div className="card changelog">
+        {NEWS.filter((item) => item.date === date).map((item) => (
+          <NewsEntry key={item.title.en} item={item} onLink={demo ? undefined : push} />
+        ))}
+      </div>
+    </section>
+  ));
 }

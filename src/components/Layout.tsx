@@ -18,12 +18,13 @@ export function TopBar({ title, onBack, right }: { title: ReactNode; onBack?: ()
   );
 }
 
-type Tab = 'diary' | 'week' | 'body' | 'foods';
+type Tab = 'diary' | 'week' | 'body' | 'shopping' | 'foods';
 
 const TABS: { id: Tab; path: string; icon: IconName }[] = [
   { id: 'diary', path: '/', icon: 'diary' },
   { id: 'week', path: '/week', icon: 'week' },
   { id: 'body', path: '/body', icon: 'body' },
+  { id: 'shopping', path: '/shopping', icon: 'cart' },
   { id: 'foods', path: '/foods', icon: 'foods' },
 ];
 

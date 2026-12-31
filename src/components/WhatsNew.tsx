@@ -9,11 +9,9 @@ import { Icon } from './Icon';
 
 export function NewsEntry({
   item: { icon, title, text, link },
-  date,
   onLink,
 }: {
   item: NewsItem;
-  date?: string;
   onLink?: (path: string) => void;
 }) {
   const lang = getLang();
@@ -23,7 +21,6 @@ export function NewsEntry({
         <Icon name={icon} size={20} />
       </span>
       <div>
-        {date && <small className="muted">{date}</small>}
         <h3>{title[lang]}</h3>
         <p>{text[lang]}</p>
         {link && onLink && (

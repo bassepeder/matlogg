@@ -43,7 +43,7 @@ function remoteStatus(view: SourceView): Pick<Group, 'status' | 'error' | 'soft'
   return { status: 'off' };
 }
 
-function SkeletonRows({ rows = 3 }: { rows?: number }) {
+export function SkeletonRows({ rows = 3 }: { rows?: number }) {
   return (
     <ul className="list card skeleton" aria-hidden="true">
       {Array.from({ length: rows }, (_, i) => (

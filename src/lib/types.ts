@@ -164,6 +164,25 @@ export interface Friend {
   gone?: boolean;
 }
 
+export interface StorePrice {
+  store: string;
+  price: number;
+}
+
+export interface ShoppingItem {
+  id: string;
+  name: string;
+  brand?: string;
+  foodId?: string;
+  ean?: string;
+  image?: string;
+  // as written, like "2 pk" or "400 g"
+  amount?: string;
+  done?: boolean;
+  // Kept so they show in a shop without coverage.
+  prices?: { date: string; stores: StorePrice[] };
+}
+
 export interface Settings {
   id: 'app';
   goals: Goals;
@@ -190,6 +209,7 @@ export interface Settings {
   // kcal burned over or under the usual, by date
   energyDiffs?: Record<string, number>;
   friends?: Friend[];
+  shopping?: ShoppingItem[];
   diaryImages?: boolean;
   searchProcessing?: boolean;
   // Show nutrients that have a goal without opening the rest of the summary.

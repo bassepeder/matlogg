@@ -8,6 +8,7 @@ describe('foodEmoji', () => {
   it('goes by the first word of the name', () => {
     expect(foodEmoji('Banan, rå')).toBe('🍌');
     expect(foodEmoji('Kylling, filet, uten skinn, rå', 'mvt:03.205')).toBe('🍗');
+    expect(foodEmoji('Gulrøtter')).toBe('🥕');
     expect(foodEmoji('Skyr, banan')).toBeUndefined();
     expect(foodEmoji('Gulrotkake')).toBeUndefined();
   });

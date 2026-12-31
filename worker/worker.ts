@@ -34,6 +34,8 @@ const KASSAL = 'https://kassal.app/api/v1';
 // free tier: 10 000 calls/month
 const KASSAL_TTL = 30 * 24 * 60 * 60;
 const KASSAL_MISS_TTL = 24 * 60 * 60;
+// Prices are updated once a day.
+const KASSAL_PRICE_TTL = 12 * 60 * 60;
 
 const GARMIN = 'https://personal.connectapi.garmin.com';
 const GARMIN_ROUTES =
@@ -75,7 +77,13 @@ function json(body: unknown, status: number, cors: Cors, extra: Record<string, s
 async function kassal(url: URL, env: Env, ctx: ExecutionContext | undefined, cors: Cors): Promise<Response> {
   if (!env.KASSAL_API_KEY) return json({ error: 'not_configured' }, 501, cors);
   let upstream: string;
-  if (url.pathname === '/kassal/search') {
+  let eans: string[] | undefined;
+  if (url.pathname === '/kassal/prices') {
+    const asked = (url.searchParams.get('eans') ?? '').split(',').filter((e) => /^\d{8,14}$/.test(e));
+    if (!asked.length) return json({ data: [] }, 200, cors);
+    eans = [...new Set(asked)].sort().slice(0, 100);
+    upstream = `${KASSAL}/products/prices-bulk`;
+  } else if (url.pathname === '/kassal/search') {
     const q = (url.searchParams.get('q') ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
     if (q.length < 3) return json({ data: [] }, 200, cors);
     upstream = `${KASSAL}/products?${new URLSearchParams({ search: q, size: '15', unique: '1', exclude_without_ean: '1' })}`;
@@ -86,7 +94,7 @@ async function kassal(url: URL, env: Env, ctx: ExecutionContext | undefined, cor
   }
 
   const cache = edgeCache();
-  const key = new Request(upstream);
+  const key = new Request(eans ? `${upstream}?eans=${eans}` : upstream);
   const hit = await cache?.match(key);
   if (hit) {
     const out = new Headers(hit.headers);
@@ -97,14 +105,19 @@ async function kassal(url: URL, env: Env, ctx: ExecutionContext | undefined, cor
   let res: Response;
   try {
     res = await fetch(upstream, {
-      headers: { Authorization: `Bearer ${env.KASSAL_API_KEY}`, Accept: 'application/json' },
+      headers: {
+        Authorization: `Bearer ${env.KASSAL_API_KEY}`,
+        Accept: 'application/json',
+        ...(eans ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(eans ? { method: 'POST', body: JSON.stringify({ eans, days: 1 }) } : {}),
     });
   } catch {
     return json({ error: 'unreachable' }, 502, cors);
   }
   const body = await res.text();
   // An unknown barcode is cached too, but errors and rate limiting are not.
-  const ttl = res.ok ? KASSAL_TTL : res.status === 404 ? KASSAL_MISS_TTL : 0;
+  const ttl = res.ok ? (eans ? KASSAL_PRICE_TTL : KASSAL_TTL) : res.status === 404 ? KASSAL_MISS_TTL : 0;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(ttl ? { 'Cache-Control': `public, max-age=${ttl}` } : {}),
@@ -840,7 +853,7 @@ export default {
     if (ALLOW_ORIGINS.length && !ALLOW_ORIGINS.includes(origin) && !isImagePath(url.pathname) && !isMcp) {
       return json({ error: 'forbidden' }, 403, cors);
     }
-    const costly = url.pathname === '/label' || url.pathname === '/kassal/search';
+    const costly = ['/label', '/kassal/search', '/kassal/prices'].includes(url.pathname);
     const limiter = costly ? env.COSTLY_LIMIT : env.LIMIT;
     const ip = request.headers.get('CF-Connecting-IP') ?? '';
     if (limiter && !(await limiter.limit({ key: ip })).success) return json({ error: 'rate_limited' }, 429, cors);

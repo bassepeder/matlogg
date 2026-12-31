@@ -24,6 +24,7 @@ import { RecipeEditView } from './views/RecipeEditView';
 import { RecipesView } from './views/RecipesView';
 import { ScanView } from './views/ScanView';
 import { SettingsView } from './views/SettingsView';
+import { ShoppingView } from './views/ShoppingView';
 import { WeekView } from './views/WeekView';
 
 function View() {
@@ -76,6 +77,8 @@ function View() {
       return <FriendView key={path} code={query.get('c') ?? ''} />;
     case 'import':
       return <ImportView encoded={query.get('f') ?? ''} />;
+    case 'shopping':
+      return <ShoppingView />;
     case 'foods':
       return <MyFoodsView />;
     case 'settings':

@@ -4,15 +4,15 @@ The app runs in the browser, and a few things can't be done from there: VetDuAt 
 Garmin refuse other sites, Kassalapp needs a secret key, and shared days need somewhere
 to live. This Cloudflare Worker does those.
 
-| Route       | What it does                                   |
-| ----------- | ---------------------------------------------- |
-| `/api/*`    | Passes requests on to VetDuAt                  |
-| `/kassal/*` | Searches Kassalapp and looks up barcodes there |
-| `/label`    | Reads a nutrition table off a photo            |
-| `/share/*`  | Stores shared days and backups                 |
-| `/mcp/*`    | Claude's connector                             |
-| `/inbox/*`  | Recipes and logged foods for Claude            |
-| `/garmin/*` | Passes requests on to Garmin                   |
+| Route       | What it does                                                   |
+| ----------- | -------------------------------------------------------------- |
+| `/api/*`    | Passes requests on to VetDuAt                                  |
+| `/kassal/*` | Searches Kassalapp, looks up barcodes and fetches prices there |
+| `/label`    | Reads a nutrition table off a photo                            |
+| `/share/*`  | Stores shared days and backups                                 |
+| `/mcp/*`    | Claude's connector                                             |
+| `/inbox/*`  | Recipes and logged foods for Claude                            |
+| `/garmin/*` | Passes requests on to Garmin                                   |
 
 ## VetDuAt
 
@@ -24,7 +24,7 @@ the answer back. Product images come the same way and are cached for a week.
 
 Kassalapp has store brands the others miss. It needs an API key, and that can't be kept
 secret in browser code. The free tier is 10,000 calls a month, so answers are cached at
-Cloudflare's edge for 30 days.
+Cloudflare's edge for 30 days, and prices for 12 hours.
 
 ## Labels
 
@@ -105,4 +105,4 @@ Wrangler prints the worker's address. Two things have to match it:
 
 Requests from any other origin are refused, apart from product images and `/mcp`. A
 script can fake its origin, so each IP is also limited to 300 requests a minute, and to
-20 for `/label` and Kassalapp searches. The numbers are in `wrangler.toml`.
+20 for `/label` and Kassalapp searches and prices. The numbers are in `wrangler.toml`.

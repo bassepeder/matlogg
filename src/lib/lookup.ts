@@ -1,6 +1,6 @@
 import { t } from './i18n';
 import { OPTIONAL_NUTRIENTS } from './nutrition';
-import type { Food, Nutrients, Portion } from './types';
+import type { Food, Nutrients, Portion, StorePrice } from './types';
 
 export interface LookupResult {
   food?: Food;
@@ -575,6 +575,30 @@ export async function lookupKassal(ean: string, base: string): Promise<LookupRes
     (a, b) => (b.brand?.length ?? 0) + (b.name?.length ?? 0) - ((a.brand?.length ?? 0) + (a.name?.length ?? 0)),
   )[0];
   return parseKassal(ean, best, json.data?.nutrition ?? best.nutrition, base);
+}
+
+interface KassalPrices {
+  // The price comes as text, like "24.90".
+  data?: { ean: string; stores: { name: string; current_price: string | null; last_checked: string | null }[] }[];
+}
+
+// Chains that stopped sharing prices are still listed with their last one.
+const PRICE_DAYS = 14;
+
+export async function kassalPrices(eans: string[], base: string, now = Date.now()): Promise<Map<string, StorePrice[]>> {
+  const { data }: KassalPrices = await fetchJson(`${base}/kassal/prices?eans=${eans.join(',')}`, 'kassal');
+  const current = (checked: string | null) => !!checked && now - Date.parse(checked) < PRICE_DAYS * 86_400_000;
+  return new Map(
+    (data ?? []).map(({ ean, stores }) => [
+      ean,
+      stores
+        .flatMap((s) => {
+          const price = num(s.current_price);
+          return price && current(s.last_checked) ? [{ store: s.name, price }] : [];
+        })
+        .sort((a, b) => a.price - b.price),
+    ]),
+  );
 }
 
 export async function lookupBarcode(ean: string, proxy?: string): Promise<LookupResult> {

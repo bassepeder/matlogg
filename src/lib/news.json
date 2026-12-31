@@ -1,5 +1,25 @@
 [
   {
+    "id": 3,
+    "date": "2027-01-01",
+    "icon": "cart",
+    "title": {
+      "en": "A shopping list",
+      "nb": "Handleliste"
+    },
+    "text": {
+      "en": "Write down what you need, find products or add all the ingredients of a recipe, and tick things off in the shop. Many products show what they cost.",
+      "nb": "Skriv ned det du trenger, finn produkter eller legg til alle ingrediensene i en oppskrift, og kryss av i butikken. Mange produkter viser hva de koster."
+    },
+    "link": {
+      "path": "/shopping",
+      "text": {
+        "en": "Open the list",
+        "nb": "Åpne listen"
+      }
+    }
+  },
+  {
     "id": 2,
     "date": "2026-12-31",
     "icon": "plug",
