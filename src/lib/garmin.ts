@@ -85,8 +85,39 @@ export function markTraining(settings: Settings, dates: string[]): string[] {
   }, settings.flippedDays ?? []);
 }
 
+interface DailySummaries {
+  data?: { calendarDate: string; calories?: { burnedActive?: number } }[];
+}
+
+export function readActive(raw: unknown): Map<string, number> {
+  return new Map(
+    ((raw as DailySummaries | null)?.data ?? []).map((d) => [d.calendarDate, d.calories?.burnedActive ?? 0]),
+  );
+}
+
+const USUAL_DAYS = 28;
+export const MIN_USUAL_DAYS = 7;
+
+export function usualBurn(active: Map<string, number>, date: string): { days: number; kcal: number } {
+  // 0 means the watch wasn't worn.
+  const worn = Array.from({ length: USUAL_DAYS }, (_, i) => active.get(addDays(date, -1 - i)) ?? 0).filter(Boolean);
+  return { days: worn.length, kcal: worn.reduce((s, n) => s + n, 0) / (worn.length || 1) };
+}
+
+export function energyDiffs(active: Map<string, number>, from: string, today: string): Record<string, number> {
+  const diffs: Record<string, number> = {};
+  for (let date = from; date <= today; date = addDays(date, 1)) {
+    const usual = usualBurn(active, date);
+    const burned = active.get(date);
+    const diff = burned && usual.days >= MIN_USUAL_DAYS ? burned - usual.kcal : 0;
+    // Today isn't over.
+    diffs[date] = Math.round((date === today ? Math.max(0, diff) : diff) / 10) * 10;
+  }
+  return diffs;
+}
+
 // Garmin answers at most a year at a time.
-const MAX_DAYS = 364;
+const MAX_DAYS = 364 - USUAL_DAYS;
 const OVERLAP_DAYS = 14;
 
 export async function syncGarmin(today = todayISO()): Promise<void> {
@@ -99,7 +130,7 @@ export async function syncGarmin(today = todayISO()): Promise<void> {
     if (e instanceof RejectedKey) await saveSettings({ garmin: { ...garmin, rejected: true } });
     throw e;
   }
-  const { synced } = garmin;
+  const { synced, energyFrom } = garmin;
   const latest = (...dates: string[]) => dates.sort().at(-1)!;
   const oldest = addDays(today, -MAX_DAYS);
   const recent = latest(oldest, addDays(synced ?? today, -OVERLAP_DAYS));
@@ -108,11 +139,21 @@ export async function syncGarmin(today = todayISO()): Promise<void> {
   const workouts = readWorkoutDays(
     await get(`/activitylist-service/activities/search/activities?startDate=${recent}&endDate=${today}`, bearer),
   );
+  let diffs: Record<string, number> = {};
+  let burn: NonNullable<Settings['garmin']>['burn'];
+  if (energyFrom) {
+    const start = latest(energyFrom, recent);
+    const range = `startDate=${addDays(start, -USUAL_DAYS)}&endDate=${today}`;
+    const active = readActive(await get(`/usersummary-service/v2/dailysummaries?${range}`, bearer));
+    const usual = usualBurn(active, today);
+    diffs = energyDiffs(active, start, today);
+    burn = { date: today, kcal: active.get(today) ?? 0, usual: usual.kcal, days: usual.days };
+  }
 
   await db.transaction('rw', db.body, db.settings, async () => {
     const settings = await getSettings();
-    // Disconnected in the meantime.
-    if (settings.garmin?.key !== garmin.key) return;
+    // Disconnected or switched off in the meantime.
+    if (settings.garmin?.key !== garmin.key || settings.garmin.energyFrom !== energyFrom) return;
     const { weighed, trained } = settings.garmin;
     for (const w of weighIns) {
       if (weighed?.includes(w.date)) continue;
@@ -122,11 +163,13 @@ export async function syncGarmin(today = todayISO()): Promise<void> {
     const fresh = workouts.filter((d) => (trained ? !trained.includes(d) : d === today));
     await saveSettings({
       flippedDays: markTraining(settings, fresh),
+      energyDiffs: { ...settings.energyDiffs, ...diffs },
       garmin: {
         ...settings.garmin,
         synced: today,
         weighed: weighIns.map((w) => w.date),
         trained: workouts,
+        burn,
         rejected: undefined,
       },
     });
@@ -139,9 +182,23 @@ export async function connectGarmin(key: string): Promise<void> {
   await syncGarmin();
 }
 
+// Days that are over keep the goal they had.
+const pastDiffs = (settings: Settings) =>
+  Object.fromEntries(Object.entries(settings.energyDiffs ?? {}).filter(([date]) => date < todayISO()));
+
+export async function followEnergy(on: boolean): Promise<void> {
+  const settings = await getSettings();
+  if (!settings.garmin) return;
+  await saveSettings({
+    garmin: { ...settings.garmin, energyFrom: on ? todayISO() : undefined },
+    energyDiffs: pastDiffs(settings),
+  });
+  if (on) await syncGarmin();
+}
+
 export async function disconnectGarmin(): Promise<void> {
   token = undefined;
-  await saveSettings({ garmin: undefined });
+  await saveSettings({ garmin: undefined, energyDiffs: pastDiffs(await getSettings()) });
 }
 
 const MIN_GAP_MS = 15 * 60_000;

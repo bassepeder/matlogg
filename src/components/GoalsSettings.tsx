@@ -228,6 +228,7 @@ export function GoalsSettings({ settings }: { settings: Settings }) {
         />
       </section>
       <h3 className="section-title">{t('training.days')}</h3>
+      {settings.garmin?.energyFrom && <p className="hint">{t('garmin.replacesTraining')}</p>}
       <TrainingSettings goals={settings.goals} />
     </>
   );

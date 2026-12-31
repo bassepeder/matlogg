@@ -385,6 +385,27 @@
   }
 }
 
+.energy-details {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 14px;
+  line-height: 1.4;
+
+  p,
+  ul {
+    margin: 0;
+  }
+
+  ul {
+    display: grid;
+    gap: 6px;
+    padding-left: 18px;
+  }
+}
+
 .connector-url {
   font-size: 13px;
   letter-spacing: 0;

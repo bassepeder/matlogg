@@ -251,6 +251,28 @@ const en = {
     'Days with a workout become training days, if you have a different goal on those. Walks and anything under 20 minutes do not count',
   'garmin.private':
     'The key stays on this phone and in your encrypted backup. It passes through the server on the way to Garmin, but is not stored there. Nothing from Matlogg is sent to Garmin.',
+  'garmin.energy': 'Adjust the calorie goal to what you burn',
+  'garmin.energyHint': 'A higher goal on days you burn more than usual, and a lower one on quiet days.',
+  'garmin.energyNote':
+    'A steady goal suits most people, and watches only give a rough idea of calories burned. But if this works better for you, go for it.',
+  'garmin.waiting':
+    'Garmin has {n} of the {total} days needed to know what is usual for you. Your goal stays the same until then.',
+  'garmin.usual': 'You usually burn {kcal} kcal a day by moving.',
+  'garmin.soFar': 'So far today: {kcal} kcal.',
+  'garmin.how': 'How it works',
+  'garmin.energy1':
+    'Each day is compared with your average for the four weeks before it. If you usually burn 500 kcal and burn 800 one day, that day gets 300 kcal more.',
+  'garmin.energy2':
+    'Your goal is meant to cover a normal week. An ordinary day changes nothing, and exercise is not counted twice.',
+  'garmin.energy3':
+    'Today can only go up. Once the day is over the goal settles, and it can end up lower if you moved less than usual.',
+  'garmin.energy4': 'The change is in carbs. Protein and fat stay the same.',
+  'garmin.energy5':
+    'Days without the watch keep your normal goal, and it is never lowered below 1,200 kcal. Days before you turned this on do not change.',
+  'garmin.energy6': 'It replaces the goal for training days for as long as it is on.',
+  'garmin.goalUp': 'Goal up {kcal} kcal because you burned more than usual',
+  'garmin.goalDown': 'Goal down {kcal} kcal because you burned less than usual',
+  'garmin.replacesTraining': 'Not in use while the calorie goal follows Garmin.',
   'garmin.keyLink': 'Make a key in Garmin Connect',
   'garmin.keyHint': 'and paste it here. It lasts up to a year and is only shown once.',
   'garmin.key': 'Garmin key',
@@ -922,6 +944,28 @@ const nb: Record<MessageKey, string> = {
     'Dager med en treningsøkt blir treningsdager, hvis du har eget mål på dem. Gåturer og økter under 20 minutter teller ikke',
   'garmin.private':
     'Nøkkelen ligger på denne telefonen og i den krypterte sikkerhetskopien. Den går via serveren på vei til Garmin, men lagres ikke der. Ingenting fra Matlogg sendes til Garmin.',
+  'garmin.energy': 'Juster kalorimålet etter energiforbruket',
+  'garmin.energyHint': 'Høyere mål de dagene du forbrenner mer enn vanlig, og lavere på rolige dager.',
+  'garmin.energyNote':
+    'Et fast mål passer best for de fleste, og klokker gir bare en grov pekepinn på forbrenningen. Men funker dette bedre for deg, så kjør på.',
+  'garmin.waiting':
+    'Garmin har {n} av de {total} dagene som trengs for å vite hva som er vanlig for deg. Målet er uendret til da.',
+  'garmin.usual': 'Du forbrenner vanligvis {kcal} kcal om dagen ved å bevege deg.',
+  'garmin.soFar': 'Så langt i dag: {kcal} kcal.',
+  'garmin.how': 'Slik virker det',
+  'garmin.energy1':
+    'Hver dag sammenlignes med snittet ditt for de fire ukene før. Forbrenner du vanligvis 500 kcal, og 800 en dag, får den dagen 300 kcal mer.',
+  'garmin.energy2':
+    'Målet ditt er ment å dekke en vanlig uke. En vanlig dag endrer ingenting, og trening telles ikke to ganger.',
+  'garmin.energy3':
+    'I dag kan målet bare gå opp. Når dagen er over, blir det endelig, og det kan ende lavere hvis du rørte deg mindre enn vanlig.',
+  'garmin.energy4': 'Endringen tas på karbohydratene. Protein og fett er som før.',
+  'garmin.energy5':
+    'Dager uten klokka beholder det vanlige målet, og det senkes aldri under 1200 kcal. Dager før du skrudde på dette endres ikke.',
+  'garmin.energy6': 'Det erstatter målet for treningsdager så lenge det er på.',
+  'garmin.goalUp': 'Målet er {kcal} kcal høyere fordi du har forbrent mer enn vanlig',
+  'garmin.goalDown': 'Målet er {kcal} kcal lavere fordi du har forbrent mindre enn vanlig',
+  'garmin.replacesTraining': 'Ikke i bruk så lenge kalorimålet følger Garmin.',
   'garmin.keyLink': 'Lag en nøkkel i Garmin Connect',
   'garmin.keyHint': 'og lim den inn her. Den varer i opptil ett år og vises bare én gang.',
   'garmin.key': 'Garmin-nøkkel',

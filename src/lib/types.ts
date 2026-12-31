@@ -175,8 +175,14 @@ export interface Settings {
     // The days already taken from Garmin.
     weighed?: string[];
     trained?: string[];
+    // The first day the calorie goal follows energy use.
+    energyFrom?: string;
+    // Active kcal at the last sync, with `usual` averaged over `days` days.
+    burn?: { date: string; kcal: number; usual: number; days: number };
     rejected?: boolean;
   };
+  // kcal burned over or under the usual, by date
+  energyDiffs?: Record<string, number>;
   friends?: Friend[];
   diaryImages?: boolean;
   searchProcessing?: boolean;

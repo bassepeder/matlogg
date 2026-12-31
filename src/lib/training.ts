@@ -26,10 +26,13 @@ export function trainingSplit(kcal: number, t: Training): { training: number; re
 }
 
 // the difference is all carbs
+export function withKcal(goals: Goals, kcal: number): Goals {
+  return { ...goals, kcal, carbs: Math.max(0, Math.round(goals.carbs + (kcal - goals.kcal) / 4)) };
+}
+
 export function withTraining(goals: Goals, flipped: string[] | undefined, date: string): Goals {
   const t = goals.training;
   if (!splits(t)) return goals;
   const split = trainingSplit(goals.kcal, t);
-  const kcal = isTrainingDay(t, flipped, date) ? split.training : split.rest;
-  return { ...goals, kcal, carbs: Math.max(0, Math.round(goals.carbs + (kcal - goals.kcal) / 4)) };
+  return withKcal(goals, isTrainingDay(t, flipped, date) ? split.training : split.rest);
 }

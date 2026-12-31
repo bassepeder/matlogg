@@ -1,5 +1,6 @@
+import { LOWEST_SUGGESTION } from './body';
 import { locale } from './i18n';
-import { withTraining } from './training';
+import { withKcal, withTraining } from './training';
 import type { Entry, Goals, Nutrients, Settings } from './types';
 
 export const OPTIONAL_NUTRIENTS = ['sugar', 'fiber', 'satFat', 'salt'] as const;
@@ -58,9 +59,23 @@ export function resolveGoals(g: Goals): Goals {
   return g.carbsAuto ? { ...g, carbs: carbsFromRest(g) } : g;
 }
 
-export function goalsOn(settings: Pick<Settings, 'goals' | 'pastGoals' | 'flippedDays'>, date: string): Goals {
-  const past = settings.pastGoals?.find((p) => date <= p.until);
-  return withTraining(resolveGoals(past?.goals ?? settings.goals), settings.flippedDays, date);
+type GoalSettings = Pick<Settings, 'goals' | 'pastGoals' | 'flippedDays' | 'garmin' | 'energyDiffs'>;
+
+const plainGoals = (settings: GoalSettings, date: string): Goals =>
+  resolveGoals(settings.pastGoals?.find((p) => date <= p.until)?.goals ?? settings.goals);
+
+// undefined when the day's goal doesn't follow Garmin
+export function energyDiff(settings: GoalSettings, date: string): number | undefined {
+  const from = settings.garmin?.energyFrom;
+  const diff = settings.energyDiffs?.[date] ?? (from && date >= from ? 0 : undefined);
+  return diff && Math.max(diff, Math.min(0, LOWEST_SUGGESTION - plainGoals(settings, date).kcal));
+}
+
+export function goalsOn(settings: GoalSettings, date: string): Goals {
+  const goals = plainGoals(settings, date);
+  const diff = energyDiff(settings, date);
+  if (diff == null) return withTraining(goals, settings.flippedDays, date);
+  return { ...withKcal(goals, goals.kcal + diff), training: undefined };
 }
 
 export function meanGoals(list: Goals[]): Goals {

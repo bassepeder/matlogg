@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 
-import { connectGarmin, disconnectGarmin, GARMIN_KEY_URL } from '../lib/garmin';
+import { todayISO } from '../lib/dates';
+import { connectGarmin, disconnectGarmin, followEnergy, GARMIN_KEY_URL, MIN_USUAL_DAYS } from '../lib/garmin';
 import { t } from '../lib/i18n';
+import { fmtKcal } from '../lib/nutrition';
 import type { Settings } from '../lib/types';
 import { Icon } from './Icon';
 
@@ -10,6 +12,38 @@ const POINTS = [
   { icon: 'check', text: 'garmin.feature2' },
   { icon: 'shield', text: 'garmin.private' },
 ] as const;
+
+const ENERGY_POINTS = [
+  'garmin.energy1',
+  'garmin.energy2',
+  'garmin.energy3',
+  'garmin.energy4',
+  'garmin.energy5',
+  'garmin.energy6',
+] as const;
+
+function EnergyDetails({ burn }: { burn: NonNullable<Settings['garmin']>['burn'] }) {
+  return (
+    <div className="energy-details">
+      {burn && (
+        <p role="status">
+          <strong>
+            {burn.days < MIN_USUAL_DAYS
+              ? t('garmin.waiting', { n: burn.days, total: MIN_USUAL_DAYS })
+              : t('garmin.usual', { kcal: fmtKcal(burn.usual) })}
+          </strong>{' '}
+          {burn.days >= MIN_USUAL_DAYS && burn.date === todayISO() && t('garmin.soFar', { kcal: fmtKcal(burn.kcal) })}
+        </p>
+      )}
+      <span className="field-label">{t('garmin.how')}</span>
+      <ul>
+        {ENERGY_POINTS.map((p) => (
+          <li key={p}>{t(p)}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export function GarminSettings({ settings: { garmin } }: { settings: Settings }) {
   const [key, setKey] = useState('');
@@ -59,6 +93,27 @@ export function GarminSettings({ settings: { garmin } }: { settings: Settings })
           </li>
         ))}
       </ul>
+      {on && (
+        <>
+          <div className="settings-row">
+            <label htmlFor="garmin-energy">
+              {t('garmin.energy')}
+              <small className="muted">{t('garmin.energyHint')}</small>
+            </label>
+            <input
+              id="garmin-energy"
+              type="checkbox"
+              role="switch"
+              className="switch"
+              checked={!!garmin.energyFrom}
+              disabled={busy}
+              onChange={(e) => run(() => followEnergy(e.currentTarget.checked))}
+            />
+          </div>
+          <p className="hint">{t('garmin.energyNote')}</p>
+          {garmin.energyFrom && <EnergyDetails burn={garmin.burn} />}
+        </>
+      )}
       {problem && (
         <p className="notice error" role="status">
           {problem}

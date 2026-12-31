@@ -198,7 +198,7 @@ export interface CalorieSuggestion {
   weekly: number;
 }
 
-const LOWEST_SUGGESTION = 1200;
+export const LOWEST_SUGGESTION = 1200;
 
 export function suggestCalories(maintenance: number, direction: -1 | 0 | 1): CalorieSuggestion {
   const wanted = direction < 0 ? -0.5 : direction > 0 ? 0.25 : 0;

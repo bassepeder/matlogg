@@ -2,8 +2,18 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { exportBackup } from './backup';
+import { addDays } from './dates';
 import { db, DEFAULT_SETTINGS, getSettings, saveSettings } from './db';
-import { connectGarmin, readWeighIns, readWorkoutDays, syncGarmin } from './garmin';
+import {
+  connectGarmin,
+  disconnectGarmin,
+  energyDiffs,
+  followEnergy,
+  readWeighIns,
+  readWorkoutDays,
+  syncGarmin,
+} from './garmin';
+import { goalsOn } from './nutrition';
 
 const TODAY = '2026-12-10'; // Thursday
 const YESTERDAY = '2026-12-09';
@@ -19,6 +29,7 @@ const activity = (date: string, typeKey = 'running', duration = 2400) => ({
 
 let weights: unknown[];
 let activities: unknown[];
+let active: Map<string, number>;
 let keyStatus: number;
 const paths: string[] = [];
 
@@ -27,6 +38,7 @@ beforeEach(async () => {
   vi.stubGlobal('location', { origin: 'http://localhost:5173' });
   weights = [];
   activities = [];
+  active = new Map();
   keyStatus = 200;
   paths.length = 0;
   vi.stubGlobal(
@@ -36,7 +48,10 @@ beforeEach(async () => {
       paths.push(path);
       if (path.endsWith('/token')) return new Response('jwt', { status: keyStatus });
       if (path.startsWith('/weight')) return Response.json({ dailyWeightSummaries: weights });
-      return Response.json(activities);
+      if (path.startsWith('/activitylist')) return Response.json(activities);
+      return Response.json({
+        data: [...active].map(([calendarDate, burnedActive]) => ({ calendarDate, calories: { burnedActive } })),
+      });
     }),
   );
   await db.body.clear();
@@ -75,6 +90,96 @@ describe('reading Garmin data', () => {
   });
 });
 
+const usually = (kcal: number, days = 28) =>
+  new Map(Array.from({ length: days }, (_, i) => [addDays(TODAY, -1 - i), kcal] as const));
+
+describe('energy use against the usual', () => {
+  it('moves both ways on finished days, but only up today', () => {
+    const burned = usually(500, 40);
+    burned.set(YESTERDAY, 220);
+    burned.set(TODAY, 100);
+    expect(energyDiffs(burned, YESTERDAY, TODAY)).toEqual({ [YESTERDAY]: -280, [TODAY]: 0 });
+    burned.set(YESTERDAY, 500);
+    burned.set(TODAY, 804);
+    expect(energyDiffs(burned, YESTERDAY, TODAY)).toEqual({ [YESTERDAY]: 0, [TODAY]: 300 });
+  });
+
+  it('leaves the goal alone without a worn watch or a week to compare with', () => {
+    expect(energyDiffs(usually(500), TODAY, TODAY)).toEqual({ [TODAY]: 0 });
+    expect(energyDiffs(usually(500).set(YESTERDAY, 0), YESTERDAY, YESTERDAY)).toEqual({ [YESTERDAY]: 0 });
+    expect(energyDiffs(usually(500, 6).set(TODAY, 900), TODAY, TODAY)).toEqual({ [TODAY]: 0 });
+  });
+});
+
+describe('a calorie goal that follows Garmin', () => {
+  const kcalOn = async (date: string) => goalsOn(await getSettings(), date).kcal;
+
+  it('is off until turned on, and then replaces the training day goal', async () => {
+    active = usually(500).set(TODAY, 750);
+    await connectGarmin('key');
+    expect(paths.some((p) => p.includes('dailysummaries'))).toBe(false);
+    expect(await kcalOn(TODAY)).toBe(1910); // rest day
+
+    await followEnergy(true);
+    expect(await kcalOn(TODAY)).toBe(2250);
+    expect(goalsOn(await getSettings(), TODAY).training).toBeUndefined();
+    expect(await kcalOn(YESTERDAY)).toBe(2210); // still a training day
+    expect(await kcalOn('2026-12-14')).toBe(2000);
+  });
+
+  it('gives today its old goal back when turned off, and keeps the days before', async () => {
+    active = usually(500).set(TODAY, 750);
+    await connectGarmin('key');
+    await followEnergy(true);
+    vi.setSystemTime(new Date(2026, 11, 11, 12));
+    active.set('2026-12-11', 900);
+    await syncGarmin();
+    expect(await kcalOn('2026-12-11')).toBeGreaterThan(2300);
+
+    await disconnectGarmin();
+    expect(await kcalOn('2026-12-11')).toBe(1910);
+    expect(await kcalOn(TODAY)).toBe(2250);
+  });
+
+  it('fills in every day after weeks away', async () => {
+    active = usually(500);
+    await connectGarmin('key');
+    await followEnergy(true);
+    for (let i = 0; i <= 30; i++) active.set(addDays(TODAY, i), 500);
+    active.set('2026-12-12', 800);
+    vi.setSystemTime(new Date(2027, 0, 9, 12));
+    await syncGarmin();
+    expect(paths.at(-1)).toBe('/usersummary-service/v2/dailysummaries?startDate=2026-11-12&endDate=2027-01-09');
+    expect(await kcalOn('2026-12-12')).toBe(2300);
+    expect((await getSettings()).garmin?.burn).toMatchObject({ date: '2027-01-09', kcal: 500, days: 28 });
+  });
+
+  it('keeps the goal and says how many days are missing with a new watch', async () => {
+    active = usually(500, 3).set(TODAY, 900);
+    await connectGarmin('key');
+    await followEnergy(true);
+    expect(await kcalOn(TODAY)).toBe(2000);
+    expect((await getSettings()).garmin?.burn?.days).toBe(3);
+  });
+
+  it('survives an account without any data', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => new Response(url.endsWith('/token') ? 'jwt' : null)),
+    );
+    await connectGarmin('empty');
+    await followEnergy(true);
+    expect(await kcalOn(TODAY)).toBe(2000);
+    expect(await db.body.count()).toBe(0);
+  });
+
+  it('never lowers the goal below 1200', () => {
+    const goals = { ...DEFAULT_SETTINGS.goals, kcal: 1500 };
+    expect(goalsOn({ goals, energyDiffs: { [TODAY]: -600 } }, TODAY).kcal).toBe(1200);
+    expect(goalsOn({ goals: { ...goals, kcal: 1100 }, energyDiffs: { [TODAY]: -600 } }, TODAY).kcal).toBe(1100);
+  });
+});
+
 describe('syncing with Garmin', () => {
   it('fetches most of a year first, and after that from two weeks before the last sync', async () => {
     await connectGarmin('key');
@@ -82,10 +187,10 @@ describe('syncing with Garmin', () => {
     await syncGarmin('2026-12-31');
     await syncGarmin('2028-01-01');
     expect(paths.filter((p) => p.startsWith('/weight'))).toEqual([
-      '/weight-service/weight/range/2025-12-11/2026-12-10',
+      '/weight-service/weight/range/2026-01-08/2026-12-10',
       '/weight-service/weight/range/2026-11-26/2026-12-10',
       '/weight-service/weight/range/2026-11-26/2026-12-31',
-      '/weight-service/weight/range/2027-01-02/2028-01-01',
+      '/weight-service/weight/range/2027-01-30/2028-01-01',
     ]);
   });
 
