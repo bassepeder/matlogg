@@ -143,6 +143,11 @@ steps are in [`worker/README.md`](worker/README.md).
 Matlogg isn't affiliated with any of them. The maintenance estimate and the calorie
 suggestion are arithmetic on your own numbers, not medical advice.
 
+## AI policy
+
+If your code was summoned by a prompt, don't bring it to me. Seriously, go rethink your
+life decisions.
+
 ## License
 
 Copyright (C) 2026 bassepeder. Matlogg is under the [AGPL-3.0](LICENSE): if you host a
