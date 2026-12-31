@@ -117,6 +117,12 @@
     fill: var(--primary);
     stroke: var(--surface);
   }
+
+  &.faint {
+    fill: var(--muted);
+    fill-opacity: 0.5;
+    stroke: none;
+  }
 }
 
 .chart-goal {

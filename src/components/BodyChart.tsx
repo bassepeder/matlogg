@@ -130,8 +130,20 @@ export function BodyChart({
     line.length > 1
       ? `${path}L${x(line[line.length - 1].date).toFixed(1)},${bottom}L${x(line[0].date).toFixed(1)},${bottom}Z`
       : '';
-  const dotR = points.length > 90 ? 2 : 3.2;
   const solid = !trend; // without a trend line, the dots are the data
+  const gap = points.length > 1 ? (x(points[points.length - 1].date) - x(points[0].date)) / (points.length - 1) : plotW;
+  // Rings this close together hide the trend line.
+  const faint = !solid && gap < 12;
+  const dotR = faint || points.length > 90 ? 2 : 3.2;
+  const dots = points.map((p) => (
+    <circle
+      key={p.date}
+      className={`chart-dot${solid ? ' solid' : faint ? ' faint' : ''}`}
+      cx={x(p.date)}
+      cy={y(p.value)}
+      r={dotR}
+    />
+  ));
 
   function pick(e: PointerEvent<SVGSVGElement>) {
     if (!points.length) return;
@@ -204,16 +216,9 @@ export function BodyChart({
           )}
 
           {area && <path d={area} fill={`url(#${gradient})`} />}
+          {faint && dots}
           {line.length > 1 && <path className="chart-line" d={path} />}
-          {points.map((p) => (
-            <circle
-              key={p.date}
-              className={`chart-dot${solid ? ' solid' : ''}`}
-              cx={x(p.date)}
-              cy={y(p.value)}
-              r={dotR}
-            />
-          ))}
+          {!faint && dots}
 
           {a && (
             <g aria-hidden="true">
