@@ -47,7 +47,8 @@ tracker.
 - Connect Claude, and it can look up foods and save meals as recipes while you plan
   what to eat. It sees your recipes, and the foods you've logged if you choose to share
   them.
-- Connect Garmin, and your weigh-ins come in from Garmin Connect.
+- Connect Garmin, and weigh-ins and workouts come in from Garmin Connect. A day with a
+  workout gets your training day goal.
 - Import your history from MyFitnessPal. Its export has meal totals and weigh-ins, but
   not the foods themselves.
 - Norwegian and English, light and dark.
@@ -65,9 +66,9 @@ phone collects them. If you turn on sharing the foods you've logged, a list of t
 from the last 90 days is kept there too, without dates or amounts. Disconnecting
 deletes all of it.
 
-Garmin only goes one way. The app fetches your weigh-ins with a key you make in Garmin
-Connect, and sends nothing about you back. The key is kept on the phone and in the
-encrypted backup. Requests pass through the server, which doesn't store them.
+Garmin only goes one way. The app fetches your weigh-ins and workouts with a key you make
+in Garmin Connect, and sends nothing about you back. The key is kept on the phone and in
+the encrypted backup. Requests pass through the server, which doesn't store them.
 
 If you lose the phone and never saved the recovery code, the diary is gone and nobody
 can get it back for you. The app nags you about this on purpose.
@@ -134,7 +135,7 @@ steps are in [`worker/README.md`](worker/README.md).
   groceries
 - [Kassalapp](https://kassal.app)
 - [Open Food Facts](https://openfoodfacts.org), under the ODbL
-- [Garmin Connect](https://connect.garmin.com), for weigh-ins if you connect it
+- [Garmin Connect](https://connect.garmin.com), for weigh-ins and workouts if you connect it
 
 Matlogg isn't affiliated with any of them. The maintenance estimate and the calorie
 suggestion are arithmetic on your own numbers, not medical advice.

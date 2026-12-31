@@ -15,6 +15,9 @@ export function isTrainingDay(t: Training, flipped: string[] | undefined, date: 
   return t.days.includes(weekday) !== !!flipped?.includes(date);
 }
 
+export const flipDay = (flipped: string[], date: string): string[] =>
+  flipped.includes(date) ? flipped.filter((d) => d !== date) : [...flipped, date];
+
 // The week still averages `kcal`.
 export function trainingSplit(kcal: number, t: Training): { training: number; rest: number } {
   const share = t.days.length / 7;

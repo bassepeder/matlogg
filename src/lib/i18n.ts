@@ -245,8 +245,10 @@ const en = {
   'claude.failed': 'That did not work right now. Try again.',
   'garmin.title': 'Garmin',
   'garmin.on': 'Garmin is connected',
-  'garmin.intro': 'Get your weigh-ins from Garmin Connect each time you open Matlogg.',
+  'garmin.intro': 'Get your weigh-ins and workouts from Garmin Connect each time you open Matlogg.',
   'garmin.feature1': 'Weight and body fat, on days you have not entered them yourself',
+  'garmin.feature2':
+    'Days with a workout become training days, if you have a different goal on those. Walks and anything under 20 minutes do not count',
   'garmin.private':
     'The key stays on this phone and in your encrypted backup. It passes through the server on the way to Garmin, but is not stored there. Nothing from Matlogg is sent to Garmin.',
   'garmin.keyLink': 'Make a key in Garmin Connect',
@@ -914,8 +916,10 @@ const nb: Record<MessageKey, string> = {
   'claude.failed': 'Det virket ikke akkurat nå. Prøv igjen.',
   'garmin.title': 'Garmin',
   'garmin.on': 'Garmin er koblet til',
-  'garmin.intro': 'Hent veiinger fra Garmin Connect hver gang du åpner Matlogg.',
+  'garmin.intro': 'Hent veiinger og treningsøkter fra Garmin Connect hver gang du åpner Matlogg.',
   'garmin.feature1': 'Vekt og fettprosent, de dagene du ikke har ført dem selv',
+  'garmin.feature2':
+    'Dager med en treningsøkt blir treningsdager, hvis du har eget mål på dem. Gåturer og økter under 20 minutter teller ikke',
   'garmin.private':
     'Nøkkelen ligger på denne telefonen og i den krypterte sikkerhetskopien. Den går via serveren på vei til Garmin, men lagres ikke der. Ingenting fra Matlogg sendes til Garmin.',
   'garmin.keyLink': 'Lag en nøkkel i Garmin Connect',

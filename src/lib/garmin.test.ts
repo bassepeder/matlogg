@@ -2,8 +2,8 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { exportBackup } from './backup';
-import { db, getSettings } from './db';
-import { connectGarmin, readWeighIns, syncGarmin } from './garmin';
+import { db, DEFAULT_SETTINGS, getSettings, saveSettings } from './db';
+import { connectGarmin, readWeighIns, readWorkoutDays, syncGarmin } from './garmin';
 
 const TODAY = '2026-12-10'; // Thursday
 const YESTERDAY = '2026-12-09';
@@ -11,8 +11,14 @@ const weighed = (date: string, weight: number, bodyFat?: number) => ({
   summaryDate: date,
   latestWeight: { weight, bodyFat },
 });
+const activity = (date: string, typeKey = 'running', duration = 2400) => ({
+  startTimeLocal: `${date} 17:01:18`,
+  duration,
+  activityType: { typeKey },
+});
 
 let weights: unknown[];
+let activities: unknown[];
 let keyStatus: number;
 const paths: string[] = [];
 
@@ -20,6 +26,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 10, 12) });
   vi.stubGlobal('location', { origin: 'http://localhost:5173' });
   weights = [];
+  activities = [];
   keyStatus = 200;
   paths.length = 0;
   vi.stubGlobal(
@@ -28,11 +35,14 @@ beforeEach(async () => {
       const path = url.split('/garmin')[1];
       paths.push(path);
       if (path.endsWith('/token')) return new Response('jwt', { status: keyStatus });
-      return Response.json({ dailyWeightSummaries: weights });
+      if (path.startsWith('/weight')) return Response.json({ dailyWeightSummaries: weights });
+      return Response.json(activities);
     }),
   );
   await db.body.clear();
   await db.settings.clear();
+  // Monday and Wednesday
+  await saveSettings({ goals: { ...DEFAULT_SETTINGS.goals, training: { days: [0, 2], diff: 300 } } });
 });
 
 afterEach(() => {
@@ -51,6 +61,17 @@ describe('reading Garmin data', () => {
       { date: '2026-12-02', weight: 80.1, fat: 18.25 },
     ]);
     expect(readWeighIns(null)).toEqual([]);
+  });
+
+  it('counts each day once and leaves out walks and short activities', () => {
+    expect(
+      readWorkoutDays([
+        activity(TODAY),
+        activity(TODAY, 'strength_training'),
+        activity(YESTERDAY, 'casual_walking'),
+        activity('2026-12-08', 'breathwork', 300),
+      ]),
+    ).toEqual([TODAY]);
   });
 });
 
@@ -79,6 +100,23 @@ describe('syncing with Garmin', () => {
     await db.body.delete(TODAY);
     await syncGarmin(TODAY);
     expect(await db.body.get(TODAY)).toBeUndefined();
+  });
+
+  it('marks a workout as a training day once, from the day it was connected', async () => {
+    activities = [activity(TODAY), activity('2026-12-08')];
+    await connectGarmin('key');
+    expect((await getSettings()).flippedDays).toEqual([TODAY]);
+
+    await saveSettings({ flippedDays: [] });
+    await syncGarmin(TODAY);
+    expect((await getSettings()).flippedDays).toEqual([]);
+  });
+
+  it('leaves planned training days alone, with or without a workout', async () => {
+    await connectGarmin('key');
+    activities = [activity(YESTERDAY)];
+    await syncGarmin(TODAY);
+    expect((await getSettings()).flippedDays).toEqual([]);
   });
 
   it('asks for a new key when Garmin rejects it, and carries on where it was', async () => {

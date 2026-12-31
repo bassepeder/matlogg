@@ -174,6 +174,7 @@ export interface Settings {
     synced?: string;
     // The days already taken from Garmin.
     weighed?: string[];
+    trained?: string[];
     rejected?: boolean;
   };
   friends?: Friend[];

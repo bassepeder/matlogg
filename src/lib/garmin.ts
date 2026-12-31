@@ -4,6 +4,9 @@ import { db, getSettings, saveSettings } from './db';
 import { isDemo } from './demo';
 import { t } from './i18n';
 import { apiUrl } from './lookup';
+import { goalsOn } from './nutrition';
+import { flipDay, isTrainingDay, splits } from './training';
+import type { Settings } from './types';
 
 export const GARMIN_KEY_URL = 'https://connect.garmin.com/app/settings/personalApiToken';
 
@@ -60,6 +63,28 @@ export function readWeighIns(raw: unknown): WeighIn[] {
   });
 }
 
+interface Activity {
+  startTimeLocal: string;
+  duration?: number;
+  activityType?: { typeKey?: string };
+}
+
+const MIN_WORKOUT_SECONDS = 20 * 60;
+
+export function readWorkoutDays(raw: unknown): string[] {
+  const workouts = ((raw as Activity[] | null) ?? []).filter(
+    (a) => (a.duration ?? 0) >= MIN_WORKOUT_SECONDS && !a.activityType?.typeKey?.includes('walking'),
+  );
+  return [...new Set(workouts.map((a) => a.startTimeLocal.slice(0, 10)))];
+}
+
+export function markTraining(settings: Settings, dates: string[]): string[] {
+  return dates.reduce((flipped, date) => {
+    const { training } = goalsOn(settings, date);
+    return splits(training) && !isTrainingDay(training, flipped, date) ? flipDay(flipped, date) : flipped;
+  }, settings.flippedDays ?? []);
+}
+
 // Garmin answers at most a year at a time.
 const MAX_DAYS = 364;
 const OVERLAP_DAYS = 14;
@@ -80,21 +105,28 @@ export async function syncGarmin(today = todayISO()): Promise<void> {
   const recent = latest(oldest, addDays(synced ?? today, -OVERLAP_DAYS));
   const from = synced ? recent : oldest;
   const weighIns = readWeighIns(await get(`/weight-service/weight/range/${from}/${today}`, bearer));
+  const workouts = readWorkoutDays(
+    await get(`/activitylist-service/activities/search/activities?startDate=${recent}&endDate=${today}`, bearer),
+  );
 
   await db.transaction('rw', db.body, db.settings, async () => {
     const settings = await getSettings();
     // Disconnected in the meantime.
     if (settings.garmin?.key !== garmin.key) return;
-    const { weighed } = settings.garmin;
+    const { weighed, trained } = settings.garmin;
     for (const w of weighIns) {
       if (weighed?.includes(w.date)) continue;
       await db.body.put({ ...w, ...(await db.body.get(w.date)), updatedAt: Date.now() });
     }
+    // Days from before the first sync keep the goal they had.
+    const fresh = workouts.filter((d) => (trained ? !trained.includes(d) : d === today));
     await saveSettings({
+      flippedDays: markTraining(settings, fresh),
       garmin: {
         ...settings.garmin,
         synced: today,
         weighed: weighIns.map((w) => w.date),
+        trained: workouts,
         rejected: undefined,
       },
     });

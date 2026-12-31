@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 
 const POINTS = [
   { icon: 'check', text: 'garmin.feature1' },
+  { icon: 'check', text: 'garmin.feature2' },
   { icon: 'shield', text: 'garmin.private' },
 ] as const;
 
