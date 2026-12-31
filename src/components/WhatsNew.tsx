@@ -7,7 +7,15 @@ import { markNewsSeen, unseenNews, type NewsItem } from '../lib/news';
 import { closeAndPush, useBackToClose } from '../lib/router';
 import { Icon } from './Icon';
 
-function NewsEntry({ item: { icon, title, text, link } }: { item: NewsItem }) {
+export function NewsEntry({
+  item: { icon, title, text, link },
+  date,
+  onLink,
+}: {
+  item: NewsItem;
+  date?: string;
+  onLink?: (path: string) => void;
+}) {
   const lang = getLang();
   return (
     <section className="news-item">
@@ -15,10 +23,11 @@ function NewsEntry({ item: { icon, title, text, link } }: { item: NewsItem }) {
         <Icon name={icon} size={20} />
       </span>
       <div>
+        {date && <small className="muted">{date}</small>}
         <h3>{title[lang]}</h3>
         <p>{text[lang]}</p>
-        {link && (
-          <button className="link" onClick={() => closeAndPush(link.path)}>
+        {link && onLink && (
+          <button className="link" onClick={() => onLink(link.path)}>
             {link.text[lang]}
           </button>
         )}
@@ -56,7 +65,7 @@ function NewsSheet({ news, onClose }: { news: NewsItem[]; onClose: () => void })
       >
         <h2 id="news-title">{t('news.title')}</h2>
         {news.map((item) => (
-          <NewsEntry key={item.id} item={item} />
+          <NewsEntry key={item.id} item={item} onLink={closeAndPush} />
         ))}
         <button className="btn primary wide" onClick={onClose}>
           {t('news.close')}

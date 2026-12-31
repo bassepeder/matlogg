@@ -25,9 +25,10 @@ describe('unseen news', () => {
   it('shows once to someone who already uses the app', async () => {
     await weighIn();
     const ids = async () => (await unseenNews()).map((n) => n.id);
-    expect(await ids()).toEqual([1]);
+    // 1.0 is only in the changelog.
+    expect(await ids()).toEqual([2]);
     // Not closed yet.
-    expect(await ids()).toEqual([1]);
+    expect(await ids()).toEqual([2]);
     markNewsSeen();
     expect(await unseenNews()).toEqual([]);
   });
@@ -65,5 +66,7 @@ describe('unseen news', () => {
   it('has the newest first', () => {
     const ids = NEWS.map((n) => n.id);
     expect(ids).toEqual([...new Set(ids)].sort((a, b) => b - a));
+    const dates = NEWS.map((n) => n.date);
+    expect(dates).toEqual([...dates].sort().reverse());
   });
 });

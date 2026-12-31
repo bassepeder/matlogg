@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import { AboutSettings } from '../components/AboutSettings';
 import { AppearanceSettings, LANG_NAMES } from '../components/AppearanceSettings';
+import { ChangelogSettings } from '../components/ChangelogSettings';
 import { ClaudeSettings } from '../components/ClaudeSettings';
 import { DataSettings } from '../components/DataSettings';
 import { FriendsSettings } from '../components/FriendsSettings';
@@ -14,15 +15,16 @@ import { lastBackupAt, subscribeBackup } from '../lib/autobackup';
 import { isDemo } from '../lib/demo';
 import { agoLabel } from '../lib/friends';
 import { useSettings } from '../lib/hooks';
-import { detectLang, getLangSetting, t } from '../lib/i18n';
+import { detectLang, getLang, getLangSetting, t } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
+import { NEWS } from '../lib/news';
 import { fmt, resolveGoals } from '../lib/nutrition';
 import { back, push } from '../lib/router';
 import { getTheme } from '../lib/theme';
 import { mealLabel, mealsOf, type Settings } from '../lib/types';
 
-type Page = 'goals' | 'meals' | 'friends' | 'integrations' | 'appearance' | 'data' | 'about';
-const PAGES: Page[] = ['goals', 'meals', 'friends', 'integrations', 'appearance', 'data', 'about'];
+type Page = 'goals' | 'meals' | 'friends' | 'integrations' | 'appearance' | 'data' | 'changelog' | 'about';
+const PAGES: Page[] = ['goals', 'meals', 'friends', 'integrations', 'appearance', 'data', 'changelog', 'about'];
 const pageTitle = (page: Page) => t(page === 'friends' ? 'friends.title' : `settings.${page}`);
 
 export function SettingsView(props: { page?: string }) {
@@ -45,6 +47,7 @@ export function SettingsView(props: { page?: string }) {
         )}
         {page === 'appearance' && <AppearanceSettings settings={settings} />}
         {page === 'data' && <DataSettings settings={settings} demo={demo} />}
+        {page === 'changelog' && <ChangelogSettings demo={demo} />}
         {page === 'about' && <AboutSettings demo={demo} />}
       </main>
     </>
@@ -119,6 +122,12 @@ function Menu({ settings, demo }: { settings: Settings; demo: boolean }) {
             title={pageTitle('appearance')}
             sub={appearance}
             onClick={() => push('/settings/appearance')}
+          />
+          <MenuRow
+            icon="calendar"
+            title={pageTitle('changelog')}
+            sub={NEWS[0].title[getLang()]}
+            onClick={() => push('/settings/changelog')}
           />
           <MenuRow
             icon="info"

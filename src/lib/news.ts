@@ -8,6 +8,7 @@ type Text = Record<Lang, string>;
 
 export interface NewsItem {
   id: number;
+  date: string;
   icon: IconName;
   title: Text;
   text: Text;
@@ -18,6 +19,8 @@ export interface NewsItem {
 export const NEWS = news as NewsItem[];
 
 const SEEN_KEY = 'matlogg.newsSeen';
+// The last one from before there was a sheet.
+const OLD_NEWS = 1;
 
 export function markNewsSeen(): void {
   try {
@@ -38,5 +41,5 @@ export async function unseenNews(): Promise<NewsItem[]> {
     markNewsSeen();
     return [];
   }
-  return NEWS.filter((n) => n.id > Number(seen));
+  return NEWS.filter((n) => n.id > Number(seen ?? OLD_NEWS));
 }

@@ -1,6 +1,7 @@
 [
   {
-    "id": 1,
+    "id": 2,
+    "date": "2026-12-31",
     "icon": "plug",
     "title": {
       "en": "Matlogg works with Garmin",
@@ -16,6 +17,19 @@
         "en": "Connect Garmin",
         "nb": "Koble til Garmin"
       }
+    }
+  },
+  {
+    "id": 1,
+    "date": "2026-12-13",
+    "icon": "diary",
+    "title": {
+      "en": "Matlogg 1.0",
+      "nb": "Matlogg 1.0"
+    },
+    "text": {
+      "en": "The first version, with Norwegian groceries, recipes, weight, sharing with friends, encrypted backup and Claude.",
+      "nb": "Den første versjonen, med norske dagligvarer, oppskrifter, vekt, deling med venner, kryptert sikkerhetskopi og Claude."
     }
   }
 ]
