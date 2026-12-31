@@ -113,6 +113,11 @@ export function closeAndReplace(path: string) {
   history.back();
 }
 
+export function closeAndPush(path: string) {
+  window.addEventListener('popstate', () => push(path), { once: true });
+  history.back();
+}
+
 export function backTo(match: (path: string) => boolean, fallback: string) {
   for (let j = index - 1; j >= 0; j--) {
     if (stack[j] != null && match(stack[j])) {
@@ -158,7 +163,7 @@ export function useBackToClose(onClose: () => void) {
   }, []);
 }
 
-const isDiaryPath = (p: string) => p === '/' || p.startsWith('/day/');
+export const isDiaryPath = (p: string) => p === '/' || p.startsWith('/day/');
 
 export function backToDiary(date: string) {
   backTo(isDiaryPath, `/day/${date}`);

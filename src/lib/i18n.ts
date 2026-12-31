@@ -284,6 +284,8 @@ const en = {
   'garmin.rejected':
     'Garmin did not accept the key. Check that you copied all of it. It may also have expired or been deleted.',
   'garmin.menuRejected': 'Garmin needs a new key',
+  'news.title': 'What’s new',
+  'news.close': 'Got it',
   'demo.banner': 'Demo mode: example data',
   'demo.exit': 'Exit',
   'demo.title': 'Demo mode',
@@ -977,6 +979,8 @@ const nb: Record<MessageKey, string> = {
   'garmin.rejected':
     'Garmin godtok ikke nøkkelen. Sjekk at du fikk med hele. Den kan også ha utløpt eller blitt slettet.',
   'garmin.menuRejected': 'Garmin trenger en ny nøkkel',
+  'news.title': 'Nytt i Matlogg',
+  'news.close': 'Den er grei',
   'demo.banner': 'Demomodus: eksempeldata',
   'demo.exit': 'Avslutt',
   'demo.title': 'Demomodus',

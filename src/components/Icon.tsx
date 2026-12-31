@@ -1,4 +1,4 @@
-const PATHS = {
+export const PATHS = {
   back: 'M15 18l-6-6 6-6',
   prev: 'M15 18l-6-6 6-6',
   next: 'M9 6l6 6-6 6',

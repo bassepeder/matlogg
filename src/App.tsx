@@ -1,12 +1,13 @@
 import { Component, type ReactNode } from 'react';
 
+import { WhatsNew } from './components/WhatsNew';
 import { isISODate, mealForTime } from './lib/dates';
 import { db } from './lib/db';
 import { exitDemo, isDemo } from './lib/demo';
 import { useSettingsState, useToday } from './lib/hooks';
 import { t, useLang } from './lib/i18n';
 import { parseNum } from './lib/nutrition';
-import { useRoute } from './lib/router';
+import { isDiaryPath, useRoute } from './lib/router';
 import { mealsOf, type MealId } from './lib/types';
 import { AddView } from './views/AddView';
 import { BodyLogView } from './views/BodyLogView';
@@ -131,6 +132,7 @@ export default function App() {
       )}
       <Crash path={path}>
         <View />
+        {isDiaryPath(path) && <WhatsNew />}
       </Crash>
     </div>
   );

@@ -1,0 +1,21 @@
+[
+  {
+    "id": 1,
+    "icon": "plug",
+    "title": {
+      "en": "Matlogg works with Garmin",
+      "nb": "Matlogg virker med Garmin"
+    },
+    "text": {
+      "en": "Weigh-ins, body fat and workouts can come straight from Garmin Connect. If you want, your calorie goal can also follow how much you burn.",
+      "nb": "Veiinger, fettprosent og treningsøkter kan komme rett fra Garmin Connect. Hvis du vil, kan kalorimålet også følge hvor mye du forbrenner."
+    },
+    "link": {
+      "path": "/settings/integrations",
+      "text": {
+        "en": "Connect Garmin",
+        "nb": "Koble til Garmin"
+      }
+    }
+  }
+]
