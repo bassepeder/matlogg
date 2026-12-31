@@ -5,6 +5,7 @@ import { AppearanceSettings, LANG_NAMES } from '../components/AppearanceSettings
 import { ClaudeSettings } from '../components/ClaudeSettings';
 import { DataSettings } from '../components/DataSettings';
 import { FriendsSettings } from '../components/FriendsSettings';
+import { GarminSettings } from '../components/GarminSettings';
 import { GoalsSettings } from '../components/GoalsSettings';
 import { TopBar } from '../components/Layout';
 import { MealsSettings } from '../components/MealsSettings';
@@ -36,7 +37,12 @@ export function SettingsView(props: { page?: string }) {
         {page === 'goals' && <GoalsSettings settings={settings} />}
         {page === 'meals' && <MealsSettings meals={mealsOf(settings)} />}
         {page === 'friends' && <FriendsSettings settings={settings} available={!!apiUrl()} demo={demo} />}
-        {page === 'integrations' && !demo && !!apiUrl() && <ClaudeSettings settings={settings} />}
+        {page === 'integrations' && !demo && !!apiUrl() && (
+          <>
+            <ClaudeSettings settings={settings} />
+            <GarminSettings settings={settings} />
+          </>
+        )}
         {page === 'appearance' && <AppearanceSettings settings={settings} />}
         {page === 'data' && <DataSettings settings={settings} demo={demo} />}
         {page === 'about' && <AboutSettings demo={demo} />}
@@ -56,6 +62,9 @@ function Menu({ settings, demo }: { settings: Settings; demo: boolean }) {
     [settings.share ? t('settings.menuSharing') : '', following ? t('settings.menuFollowing', { n: following }) : '']
       .filter(Boolean)
       .join(' · ') || t('settings.menuUnused');
+  const integrations =
+    [settings.claude && t('claude.title'), settings.garmin && t('garmin.title')].filter(Boolean).join(' · ') ||
+    t('settings.menuUnused');
   const lang = getLangSetting();
   const theme = getTheme();
   const appearance = [
@@ -98,7 +107,8 @@ function Menu({ settings, demo }: { settings: Settings; demo: boolean }) {
             <MenuRow
               icon="plug"
               title={pageTitle('integrations')}
-              sub={t(settings.claude ? 'claude.title' : 'settings.menuUnused')}
+              sub={settings.garmin?.rejected ? t('garmin.menuRejected') : integrations}
+              warn={settings.garmin?.rejected}
               onClick={() => push('/settings/integrations')}
             />
           )}

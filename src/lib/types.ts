@@ -169,6 +169,13 @@ export interface Settings {
   // kept after sharing stops
   shareName?: string;
   claude?: { token: string; foods?: boolean };
+  garmin?: {
+    key: string;
+    synced?: string;
+    // The days already taken from Garmin.
+    weighed?: string[];
+    rejected?: boolean;
+  };
   friends?: Friend[];
   diaryImages?: boolean;
   searchProcessing?: boolean;

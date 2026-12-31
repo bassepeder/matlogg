@@ -28,9 +28,11 @@ export async function collectBackup(): Promise<Backup> {
 export async function exportBackup(): Promise<{ filename: string; blob: Blob }> {
   const data = await collectBackup();
   const date = data.exportedAt.slice(0, 10);
+  // The file isn't encrypted.
+  const settings = data.settings.map((s) => ({ ...s, garmin: undefined }));
   return {
     filename: `matlogg-backup-${date}.json`,
-    blob: new Blob([JSON.stringify(data)], { type: 'application/json' }),
+    blob: new Blob([JSON.stringify({ ...data, settings })], { type: 'application/json' }),
   };
 }
 
@@ -49,7 +51,7 @@ export function parseBackup(text: string): Backup {
 // Entry ids are local counters.
 const contentKey = (e: Entry) => [e.date, e.meal, e.foodId, e.name, e.grams, e.createdAt].join('|');
 
-// Merging the recovery code, share identity or Claude connection would send this diary to whoever made the file.
+// Merging these keys would send this diary to whoever made the file.
 export async function importBackup(
   backup: Backup,
   trusted = false,
@@ -69,7 +71,8 @@ export async function importBackup(
     const mine = await db.settings.get('app');
     // A file's settings are only used on a device without a diary.
     if (trusted || !mine || !hadDiary) {
-      const keys = { backup: mine?.backup, share: mine?.share, friends: mine?.friends, claude: mine?.claude };
+      const { backup: code, share, friends, claude, garmin } = mine ?? {};
+      const keys = { backup: code, share, friends, claude, garmin };
       await db.settings.bulkPut(backup.settings.map((s) => (trusted ? s : { ...s, ...keys })));
     } else {
       const meals = mealsOf(mine);

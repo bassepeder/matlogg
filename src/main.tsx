@@ -9,6 +9,7 @@ import { pruneUnusedFoods } from './lib/db';
 import { isDemo } from './lib/demo';
 import { seedDemo } from './lib/demoData';
 import { startFriendSync } from './lib/friends';
+import { startGarminSync } from './lib/garmin';
 import { initKeyboardAvoidance } from './lib/keyboard';
 import { hasUnsavedChanges, initRouter } from './lib/router';
 import { applyTheme, watchSystemTheme } from './lib/theme';
@@ -39,6 +40,7 @@ setTimeout(() => pruneUnusedFoods().catch(() => {}), 5000);
 void startFriendSync();
 void startAutoBackup();
 void startClaudeSync();
+startGarminSync();
 
 const ready = isDemo() ? seedDemo().catch(() => {}) : Promise.resolve();
 void ready.then(() =>
