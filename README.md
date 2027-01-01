@@ -33,7 +33,8 @@ before. Each day shows calories and macros against your goals, like in any other
 tracker.
 
 - Product search across VetDuAt, Kassalapp and Open Food Facts, plus the 2,100 basic
-  foods in Matvaretabellen, which work offline.
+  foods in Matvaretabellen, which work offline. You can hide sources and change their
+  order.
 - If a product is missing its nutrition, take a photo of the table on the package and
   the fields fill in.
 - Recipes, your own foods, and a quick "just add 400 kcal" for the days you can't be

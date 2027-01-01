@@ -25,6 +25,7 @@ import {
   withoutPrices,
   type NewItem,
 } from '../lib/shopping';
+import { shownSources } from '../lib/sources';
 import { useStoreSearch } from '../lib/storeSearch';
 import type { Food, ShoppingItem } from '../lib/types';
 
@@ -197,8 +198,13 @@ function Results({ q, onAdd }: { q: string; onAdd: (items: NewItem[]) => void })
   const foods = useLiveQuery(myFoods, [], EMPTY_FOODS);
   const index = useMemo(() => buildIndex(foods), [foods]);
   const mine = useMemo(() => searchFoods(index, q, { limit: 5 }), [index, q]);
-  const { kassal, vetduat } = useStoreSearch(q, { kassal: true, vetduat: true, off: false });
-  const sources = [kassal, vetduat];
+  const order = shownSources(useSettings()).filter((id) => id === 'kassal' || id === 'vetduat');
+  const store = useStoreSearch(q, {
+    kassal: order.includes('kassal'),
+    vetduat: order.includes('vetduat'),
+    off: false,
+  });
+  const sources = order.map((id) => store[id]);
   const products = productHits(
     mine,
     sources.flatMap((s) => (s.status === 'done' ? s.results : [])),

@@ -169,6 +169,49 @@
   background: #fff;
 }
 
+.food-image-open {
+  flex: none;
+  cursor: zoom-in;
+
+  img {
+    display: block;
+  }
+}
+
+.large-image {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: calc(56px + var(--safe-t)) 16px calc(56px + var(--safe-b));
+  background: rgb(0 0 0 / 0.75);
+  cursor: zoom-out;
+  animation: fade-in 0.15s ease;
+
+  .icon-btn {
+    position: absolute;
+    top: calc(8px + var(--safe-t));
+    right: 8px;
+    color: #fff;
+  }
+
+  img {
+    width: min(100%, 480px);
+    max-height: 100%;
+    min-height: 0;
+    padding: 16px;
+    object-fit: contain;
+    border-radius: 16px;
+    background: #fff;
+
+    &.photo {
+      padding: 0;
+      background: none;
+    }
+  }
+}
+
 .amount-row {
   display: flex;
   gap: 8px;

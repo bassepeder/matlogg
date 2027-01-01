@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { LookupResult } from './lookup';
-import { withoutSaved } from './storeSearch';
+import { withoutRepeats, withoutSaved } from './storeSearch';
 import type { Food } from './types';
 
 const food = (ean: string, name: string): Food => ({
@@ -10,6 +10,19 @@ const food = (ean: string, name: string): Food => ({
   ean,
   name,
   per100: { kcal: 46, protein: 6, carbs: 4.8, fat: 0.2 },
+});
+
+it('shows a product from the first source that has it', () => {
+  const milk = { food: food('1', 'Lettmelk') };
+  const cheese = { food: food('2', 'Norvegia') };
+  const found = { vetduat: [milk], kassal: [milk, cheese], off: [cheese] };
+  expect(withoutRepeats(['vetduat', 'kassal', 'off'], found, [])).toEqual({
+    vetduat: [milk],
+    kassal: [cheese],
+    off: [],
+  });
+  expect(withoutRepeats(['kassal', 'vetduat'], found, [])).toEqual({ vetduat: [], kassal: [milk, cheese], off: [] });
+  expect(withoutRepeats(['off', 'vetduat', 'kassal'], found, [milk.food]).kassal).toEqual([]);
 });
 
 describe('withoutSaved', () => {

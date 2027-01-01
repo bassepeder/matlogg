@@ -117,6 +117,21 @@ export function useStoreSearch(q: string, wanted: Record<RemoteSource, boolean>)
   };
 }
 
+// A later source skips what an earlier one already shows with nutrition.
+export function withoutRepeats(
+  order: RemoteSource[],
+  found: Record<RemoteSource, LookupResult[]>,
+  saved: Food[],
+): Record<RemoteSource, LookupResult[]> {
+  const out: Record<RemoteSource, LookupResult[]> = { vetduat: [], off: [], kassal: [] };
+  let shown = saved;
+  for (const id of order) {
+    out[id] = withoutSaved(found[id], shown);
+    shown = [...shown, ...out[id].flatMap((r) => (r.food ? [r.food] : []))];
+  }
+  return out;
+}
+
 export function withoutSaved(results: LookupResult[], saved: Food[]): LookupResult[] {
   const ids = new Set(saved.map((f) => f.id));
   const eans = new Set(saved.map((f) => f.ean).filter(Boolean));

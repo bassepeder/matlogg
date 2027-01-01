@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 
-import { Thumb, imageCors } from '../components/FoodRow';
+import { FoodImage } from '../components/FoodImage';
+import { Thumb } from '../components/FoodRow';
 import { NutrientGrid, TopBar } from '../components/Layout';
 import { quantityLabel } from '../lib/entries';
 import { hasPicture } from '../lib/foodEmoji';
@@ -31,15 +32,7 @@ export function ImportView({ encoded }: { encoded: string }) {
           <>
             <p className="notice">{t('import.intro')}</p>
             <section className="food-head">
-              {food.image && (
-                <img
-                  className="food-image"
-                  src={food.image}
-                  crossOrigin={imageCors(food.image)}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                />
-              )}
+              {food.image && <FoodImage src={food.image} name={food.name} />}
               <div>
                 <h1>{food.name}</h1>
                 {food.brand && <p className="muted">{food.brand}</p>}

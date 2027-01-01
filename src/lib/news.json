@@ -33,6 +33,26 @@
     }
   },
   {
+    "id": 3,
+    "date": "2027-01-01",
+    "icon": "search",
+    "title": {
+      "en": "Choose where Matlogg searches",
+      "nb": "Velg hvor Matlogg søker"
+    },
+    "text": {
+      "en": "Turn off the food sources you don’t want results from, or drag them into the order you want.",
+      "nb": "Skru av matkildene du ikke vil ha treff fra, eller dra dem i den rekkefølgen du vil ha."
+    },
+    "link": {
+      "path": "/settings/sources",
+      "text": {
+        "en": "Choose food sources",
+        "nb": "Velg matkilder"
+      }
+    }
+  },
+  {
     "id": 2,
     "date": "2026-12-31",
     "icon": "plug",

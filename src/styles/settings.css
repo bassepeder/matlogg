@@ -171,6 +171,16 @@
   }
 }
 
+.source-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+
+  small {
+    font-weight: 400;
+  }
+}
+
 .meal-name {
   position: relative;
   flex: 1;

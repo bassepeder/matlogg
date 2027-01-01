@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useLayoutEffect, useState } from 'react';
 
-import { EditedChip, ProcessingChip, imageCors } from '../components/FoodRow';
+import { FoodImage } from '../components/FoodImage';
+import { EditedChip, ProcessingChip } from '../components/FoodRow';
 import { Icon } from '../components/Icon';
 import { MacroCells, NutrientGrid, Segmented, TopBar } from '../components/Layout';
 import { fillMissing } from '../lib/barcode';
@@ -10,7 +11,6 @@ import { db, lastLogged } from '../lib/db';
 import { foodEmoji } from '../lib/foodEmoji';
 import { useMeals, useOnce } from '../lib/hooks';
 import { getLang, t } from '../lib/i18n';
-import { isPhoto } from '../lib/image';
 import { apiUrl } from '../lib/lookup';
 import { getFood } from '../lib/matvaretabellen';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
@@ -243,13 +243,7 @@ export function LogView(props: Props) {
       <main className="page with-action">
         <section className="food-head">
           {current.image && current.image !== brokenImage ? (
-            <img
-              src={current.image}
-              crossOrigin={imageCors(current.image)}
-              alt=""
-              className={isPhoto(current.image) ? 'food-image photo' : 'food-image'}
-              onError={() => setBrokenImage(current.image)}
-            />
+            <FoodImage src={current.image} name={current.name} onError={() => setBrokenImage(current.image)} />
           ) : !current.image && emoji ? (
             <span className="food-image emoji" aria-hidden="true">
               {emoji}

@@ -150,8 +150,11 @@ export function useBackToClose(onClose: () => void) {
   close.current = onClose;
   useEffect(() => {
     push(currentPath());
+    const at = index;
     let popped = false;
     const onPop = () => {
+      // Something opened on top of this one was closed.
+      if (index >= at) return;
       popped = true;
       close.current();
     };

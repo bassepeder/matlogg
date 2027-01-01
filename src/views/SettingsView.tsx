@@ -11,6 +11,7 @@ import { GoalsSettings } from '../components/GoalsSettings';
 import { TopBar } from '../components/Layout';
 import { MealsSettings } from '../components/MealsSettings';
 import { MenuRow } from '../components/MenuRow';
+import { SourcesSettings } from '../components/SourcesSettings';
 import { lastBackupAt, subscribeBackup } from '../lib/autobackup';
 import { isDemo } from '../lib/demo';
 import { agoLabel } from '../lib/friends';
@@ -19,11 +20,22 @@ import { detectLang, getLangSetting, t } from '../lib/i18n';
 import { apiUrl } from '../lib/lookup';
 import { fmt, resolveGoals } from '../lib/nutrition';
 import { back, push } from '../lib/router';
+import { shownSources, SOURCE_NAMES } from '../lib/sources';
 import { getTheme } from '../lib/theme';
 import { mealLabel, mealsOf, type Settings } from '../lib/types';
 
-type Page = 'goals' | 'meals' | 'friends' | 'integrations' | 'appearance' | 'data' | 'changelog' | 'about';
-const PAGES: Page[] = ['goals', 'meals', 'friends', 'integrations', 'appearance', 'data', 'changelog', 'about'];
+type Page = 'goals' | 'meals' | 'sources' | 'friends' | 'integrations' | 'appearance' | 'data' | 'changelog' | 'about';
+const PAGES: Page[] = [
+  'goals',
+  'meals',
+  'sources',
+  'friends',
+  'integrations',
+  'appearance',
+  'data',
+  'changelog',
+  'about',
+];
 const pageTitle = (page: Page) => t(page === 'friends' ? 'friends.title' : `settings.${page}`);
 
 export function SettingsView(props: { page?: string }) {
@@ -37,6 +49,7 @@ export function SettingsView(props: { page?: string }) {
       <main className="page">
         {page === 'goals' && <GoalsSettings settings={settings} />}
         {page === 'meals' && <MealsSettings meals={mealsOf(settings)} />}
+        {page === 'sources' && <SourcesSettings settings={settings} />}
         {page === 'friends' && <FriendsSettings settings={settings} available={!!apiUrl()} demo={demo} />}
         {page === 'integrations' && !demo && !!apiUrl() && (
           <>
@@ -94,6 +107,16 @@ function Menu({ settings, demo }: { settings: Settings; demo: boolean }) {
             title={pageTitle('meals')}
             sub={meals.map((m) => mealLabel(m.id, meals)).join(', ')}
             onClick={() => push('/settings/meals')}
+          />
+          <MenuRow
+            icon="search"
+            title={pageTitle('sources')}
+            sub={
+              shownSources(settings)
+                .map((id) => SOURCE_NAMES[id])
+                .join(', ') || t('settings.sourcesNone')
+            }
+            onClick={() => push('/settings/sources')}
           />
         </ul>
         <ul className="list card settings-menu">

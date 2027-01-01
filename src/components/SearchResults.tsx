@@ -2,14 +2,16 @@ import { useState } from 'react';
 
 import { hasPicture } from '../lib/foodEmoji';
 import type { FriendRecipe } from '../lib/friends';
+import { useSettings } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { apiUrl, type LookupResult } from '../lib/lookup';
 import type { GenericHits } from '../lib/search';
-import { useStoreSearch, withoutSaved, type RemoteSource, type SourceView } from '../lib/storeSearch';
-import type { Food } from '../lib/types';
+import { shownSources, SOURCE_NAMES } from '../lib/sources';
+import { useStoreSearch, withoutRepeats, type RemoteSource, type SourceView } from '../lib/storeSearch';
+import type { Food, SourceId } from '../lib/types';
 import { FoodRow, Thumb } from './FoodRow';
 
-type GroupId = 'mine' | 'mvt' | RemoteSource;
+type GroupId = 'mine' | SourceId;
 type Filter = 'all' | GroupId;
 
 const PREVIEW = 5;
@@ -72,62 +74,32 @@ export function SearchResults({
 }: Props) {
   const hasProxy = !!apiUrl();
   const [filter, setFilter] = useState<Filter>('all');
-  const wants = (id: GroupId) => filter === 'all' || filter === id;
+  const order = shownSources(useSettings()).filter((id) => hasProxy || id === 'mvt' || id === 'off');
+  const wants = (id: SourceId) => order.includes(id) && (filter === 'all' || filter === id);
   const store = useStoreSearch(q, { vetduat: wants('vetduat'), off: wants('off'), kassal: wants('kassal') });
 
   const mine = results.filter((f) => f.source !== 'matvaretabellen');
-  const mvt = results.filter((f) => f.source === 'matvaretabellen');
-  const vetduat = withoutSaved(store.vetduat.status === 'done' ? store.vetduat.results : [], results);
-  // A later source skips what an earlier one already shows with nutrition.
-  const shownFoods = (list: LookupResult[]) => list.flatMap((r) => (r.food ? [r.food] : []));
-  const kassal = withoutSaved(store.kassal.status === 'done' ? store.kassal.results : [], [
-    ...results,
-    ...shownFoods(vetduat),
-  ]);
-  const off = withoutSaved(store.off.status === 'done' ? store.off.results : [], [
-    ...results,
-    ...shownFoods(vetduat),
-    ...shownFoods(kassal),
-  ]);
-  const remote: Record<RemoteSource, LookupResult[]> = { vetduat, off, kassal };
+  const mvt = order.includes('mvt') ? results.filter((f) => f.source === 'matvaretabellen') : [];
+  const found = (view: SourceView) => (view.status === 'done' ? view.results : []);
+  const remote = withoutRepeats(
+    order.filter((id) => id !== 'mvt'),
+    { vetduat: found(store.vetduat), kassal: found(store.kassal), off: found(store.off) },
+    [...mine, ...mvt],
+  );
 
   const groups: Group[] = [
     { id: 'mine', title: t('search.mine'), chip: t('search.mineShort'), status: 'done', count: mine.length },
-    {
-      id: 'mvt',
-      title: 'Matvaretabellen',
-      chip: 'Matvaretabellen',
-      status: tableLoaded ? 'done' : 'loading',
-      count: mvt.length,
-    },
-    ...(hasProxy
-      ? [
-          {
-            id: 'vetduat' as const,
-            title: t('search.vetduat'),
-            chip: 'VetDuAt',
-            ...remoteStatus(store.vetduat),
-            count: vetduat.length,
-          },
-        ]
-      : []),
-    ...(hasProxy
-      ? [
-          {
-            id: 'kassal' as const,
-            title: 'Kassalapp',
-            chip: 'Kassalapp',
-            ...remoteStatus(store.kassal),
-            count: kassal.length,
-          },
-        ]
-      : []),
-    { id: 'off', title: 'Open Food Facts', chip: 'Open Food Facts', ...remoteStatus(store.off), count: off.length },
+    ...order.map((id): Group => {
+      const name = { id, title: SOURCE_NAMES[id], chip: SOURCE_NAMES[id] };
+      return id === 'mvt'
+        ? { ...name, status: tableLoaded ? 'done' : 'loading', count: mvt.length }
+        : { ...name, ...remoteStatus(store[id]), count: remote[id].length };
+    }),
   ];
 
   const shown = filter === 'all' ? groups : groups.filter((g) => g.id === filter);
   const anyBusy = shown.some((g) => g.status === 'loading' || g.status === 'error');
-  const showGeneric = filter === 'all' && !!generic;
+  const showGeneric = filter === 'all' && !!generic && order.includes('mvt');
   const showShared = filter === 'all' && !!shared?.recipes.length;
   const nothing = filter === 'all' && !anyBusy && !showGeneric && !showShared && groups.every((g) => g.count === 0);
 

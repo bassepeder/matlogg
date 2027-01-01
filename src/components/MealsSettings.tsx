@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import { countMealEntries, removeMeal, restoreMeal, saveMeals } from '../lib/db';
 import { t } from '../lib/i18n';
+import { moved, useReorder } from '../lib/reorder';
 import { builtInMealLabel, isBuiltInMeal, mealLabel, type Meal, type MealId } from '../lib/types';
 import { Icon } from './Icon';
 
@@ -13,8 +14,7 @@ export function MealsSettings({ meals }: { meals: Meal[] }) {
   const [removing, setRemoving] = useState<{ id: MealId; count: number; moveTo: MealId } | null>(null);
   const [saved, setSaved] = useState<MealId | null>(null);
   const [undo, setUndo] = useState<RemovedMeal | null>(null);
-  const [drag, setDrag] = useState<{ from: number; dy: number; step: number } | null>(null);
-  const dragStart = useRef(0);
+  const { sorting, row, grip } = useReorder(meals.length, (from, to) => saveMeals(moved(meals, from, to)));
   const label = (id: MealId) => mealLabel(id, meals);
 
   useEffect(() => {
@@ -39,52 +39,6 @@ export function MealsSettings({ meals }: { meals: Meal[] }) {
     if (next === m.name) return;
     await saveMeals(meals.map((x) => (x.id === m.id ? (next ? { id: x.id, name: next } : { id: x.id }) : x)));
     setSaved(m.id);
-  }
-
-  async function move(from: number, to: number) {
-    if (to < 0 || to >= meals.length || to === from) return;
-    const next = [...meals];
-    next.splice(to, 0, ...next.splice(from, 1));
-    await saveMeals(next);
-  }
-
-  const dropIndex = (d: { from: number; dy: number; step: number }) =>
-    Math.max(0, Math.min(meals.length - 1, d.from + Math.round(d.dy / d.step)));
-
-  function onGripDown(e: PointerEvent<HTMLButtonElement>, i: number) {
-    if (removing || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    const row = e.currentTarget.closest('li');
-    if (!row) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragStart.current = e.clientY;
-    setDrag({ from: i, dy: 0, step: row.getBoundingClientRect().height + 8 }); // 8 = .meal-list gap
-  }
-
-  function onGripMove(e: PointerEvent<HTMLElement>) {
-    if (drag) setDrag({ ...drag, dy: e.clientY - dragStart.current });
-  }
-
-  async function onGripUp() {
-    if (!drag) return;
-    const to = dropIndex(drag);
-    // Released first, the row jumps back for a frame.
-    await move(drag.from, to);
-    setDrag(null);
-  }
-
-  function onGripKey(e: KeyboardEvent<HTMLElement>, i: number) {
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    e.preventDefault();
-    move(i, i + (e.key === 'ArrowUp' ? -1 : 1));
-  }
-
-  function shift(i: number): number {
-    if (!drag) return 0;
-    if (i === drag.from) return drag.dy;
-    const to = dropIndex(drag);
-    if (drag.from < to && i > drag.from && i <= to) return -drag.step;
-    if (drag.from > to && i < drag.from && i >= to) return drag.step;
-    return 0;
   }
 
   async function add(e: FormEvent) {
@@ -125,23 +79,15 @@ export function MealsSettings({ meals }: { meals: Meal[] }) {
   return (
     <section className="card form">
       <p className="hint">{t('settings.mealsHint')}</p>
-      <ul className={`meal-list${drag ? ' sorting' : ''}`}>
+      <ul className={`meal-list${sorting ? ' sorting' : ''}`}>
         {meals.map((m, i) => (
-          <li
-            key={m.id}
-            className={drag?.from === i ? 'dragging' : undefined}
-            style={drag ? { transform: `translateY(${shift(i)}px)` } : undefined}
-          >
+          <li key={m.id} {...row(i)}>
             <div className="meal-row">
               <button
                 className="icon-btn grip"
-                disabled={meals.length === 1}
-                onPointerDown={(e) => onGripDown(e, i)}
-                onPointerMove={onGripMove}
-                onPointerUp={onGripUp}
-                onPointerCancel={() => setDrag(null)}
-                onKeyDown={(e) => onGripKey(e, i)}
+                disabled={meals.length === 1 || !!removing}
                 aria-label={t('settings.mealMove', { meal: label(m.id) })}
+                {...grip(i)}
               >
                 <Icon name="grip" size={18} />
               </button>

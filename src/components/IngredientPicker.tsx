@@ -7,7 +7,6 @@ import { focusOnMount } from '../lib/focus';
 import { foodEmoji, hasPicture } from '../lib/foodEmoji';
 import { useEscape, useMatvaretabellen } from '../lib/hooks';
 import { t } from '../lib/i18n';
-import { isPhoto } from '../lib/image';
 import { apiUrl } from '../lib/lookup';
 import { getFood } from '../lib/matvaretabellen';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
@@ -17,7 +16,8 @@ import type { Food, Ingredient } from '../lib/types';
 import { defaultQuantity, unitOptionLabel, unitsFor } from '../lib/units';
 import { per100Values } from '../views/LogView';
 import { BarcodeScanner } from './BarcodeScanner';
-import { imageCors, Thumb } from './FoodRow';
+import { FoodImage } from './FoodImage';
+import { Thumb } from './FoodRow';
 import { Icon } from './Icon';
 import { MacroCells, NutrientGrid } from './Layout';
 import { SearchResults } from './SearchResults';
@@ -305,12 +305,7 @@ function AmountStep({
       <main className="page sheet-page with-action">
         <section className="food-head">
           {food.image ? (
-            <img
-              src={food.image}
-              crossOrigin={imageCors(food.image)}
-              alt=""
-              className={isPhoto(food.image) ? 'food-image photo' : 'food-image'}
-            />
+            <FoodImage src={food.image} name={food.name} />
           ) : (
             emoji && (
               <span className="food-image emoji" aria-hidden="true">

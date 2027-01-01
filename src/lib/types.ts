@@ -164,6 +164,9 @@ export interface Friend {
   gone?: boolean;
 }
 
+// Where the food search looks. `off` is Open Food Facts.
+export type SourceId = 'mvt' | 'vetduat' | 'kassal' | 'off';
+
 // A meal to log again in one go.
 export interface SavedMeal {
   id: string;
@@ -220,6 +223,8 @@ export interface Settings {
   savedMeals?: SavedMeal[];
   diaryImages?: boolean;
   searchProcessing?: boolean;
+  // In the chosen order. Missing until it's changed.
+  sources?: { id: SourceId; hidden?: boolean }[];
   // Show nutrients that have a goal without opening the rest of the summary.
   pinGoals?: boolean;
   // `saved` is set once the user confirms the recovery code is stored somewhere else.
