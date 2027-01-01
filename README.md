@@ -5,10 +5,11 @@
 A food and calorie diary for people who shop in Norwegian grocery stores.
 
 <p align="center">
-  <img src="docs/screenshots/dagbok.webp" width="24%" alt="Diary">
-  <img src="docs/screenshots/sok.webp" width="24%" alt="Search">
-  <img src="docs/screenshots/uke.webp" width="24%" alt="Week">
-  <img src="docs/screenshots/kropp.webp" width="24%" alt="Weight">
+  <img src="docs/screenshots/dagbok.webp" width="19%" alt="Diary">
+  <img src="docs/screenshots/sok.webp" width="19%" alt="Search">
+  <img src="docs/screenshots/uke.webp" width="19%" alt="Week">
+  <img src="docs/screenshots/kropp.webp" width="19%" alt="Weight">
+  <img src="docs/screenshots/handleliste.webp" width="19%" alt="Shopping list">
 </p>
 
 I built it because the big calorie apps are made for the American market. Scan a
@@ -37,12 +38,14 @@ tracker.
   the fields fill in.
 - Recipes, your own foods, and a quick "just add 400 kcal" for the days you can't be
   bothered.
-- It picks up your usual breakfast and suggests it.
+- It picks up your usual breakfast and suggests it. You can also save a meal and log all
+  of it in one tap.
 - A shopping list you can fill from a recipe. It shows prices for products in the stores
   that publish them.
 - Weight and body measurements with a trend line that ignores daily noise. After a
   few weeks it works out how many calories you really burn, from what you ate and
-  what the scale did, and suggests a calorie goal from that.
+  what the scale did, and suggests a calorie goal from that. Until then you can get a
+  rough estimate from your height, age, sex and activity.
 - Share your days with a friend by sending a link. You see each other's days side by
   side and can copy a meal or a recipe across.
 - Automatic backup, restored on a new phone with a recovery code.

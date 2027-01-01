@@ -6,18 +6,21 @@ import { Icon } from '../components/Icon';
 import { TopBar } from '../components/Layout';
 import { useFriendRecipes } from '../components/People';
 import { SearchResults } from '../components/SearchResults';
+import { SwipeRow } from '../components/SwipeRow';
 import { db, myFoods, recentFoods, type RecentFood } from '../lib/db';
 import { amountLabel, entryTitle } from '../lib/entries';
 import { focusOnMount } from '../lib/focus';
 import { hasPicture } from '../lib/foodEmoji';
 import { adoptRecipe } from '../lib/friends';
-import { useMatvaretabellen, useMeals } from '../lib/hooks';
+import { useMatvaretabellen, useMeals, useOnce, useSettings } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import type { LookupResult } from '../lib/lookup';
-import { fmt } from '../lib/nutrition';
-import { push, replace } from '../lib/router';
+import { entryNutrients, fmt, fmtKcal, sum } from '../lib/nutrition';
+import { backToDiary, push, replace } from '../lib/router';
+import { deleteSavedMeal, logSavedMeal } from '../lib/savedMeals';
 import { buildIndex, genericSearch, searchFoods } from '../lib/search';
 import { mealLabel, mealOptions, type Entry, type Food, type MealId } from '../lib/types';
+import { usualNames } from '../lib/usual';
 
 export function logPath(date: string, meal: MealId, foodId: string, preset?: { n: number; u: string }) {
   const q = preset ? `?${new URLSearchParams({ n: String(preset.n), u: preset.u })}` : '';
@@ -67,6 +70,9 @@ export function AddView({ date, meal, initialQuery }: { date: string; meal: Meal
   const mine = useLiveQuery(myFoods, [], EMPTY_FOODS);
   const recent = useLiveQuery(() => recentFoods(), [], EMPTY_RECENT);
   const [q, setQ] = useState(initialQuery);
+  const once = useOnce();
+  const words = q.trim().toLowerCase();
+  const savedMeals = (useSettings().savedMeals ?? []).filter((m) => m.name.toLowerCase().includes(words));
 
   const mvtIndex = useMemo(() => (table ? buildIndex(table.foods) : []), [table]);
   const myIndex = useMemo(() => buildIndex(mine), [mine]);
@@ -163,6 +169,35 @@ export function AddView({ date, meal, initialQuery }: { date: string; meal: Meal
         </div>
 
         {mvtError && <p className="notice error">{mvtError}</p>}
+
+        {savedMeals.length > 0 && (
+          <section>
+            <h3 className="section-title">{t('saved.title')}</h3>
+            <ul className="list card">
+              {savedMeals.map((m) => (
+                <SwipeRow
+                  key={m.id}
+                  deleteLabel={t('diary.delete')}
+                  onDelete={() => confirm(t('food.confirmDelete', { name: m.name })) && deleteSavedMeal(m.id)}
+                >
+                  <button
+                    className="row"
+                    onClick={() => once(() => logSavedMeal(m, date, meal).then(() => backToDiary(date)))}
+                  >
+                    <span className="row-main">
+                      <span className="row-title">{m.name}</span>
+                      <span className="row-sub">{usualNames(m.entries, 3)}</span>
+                    </span>
+                    <span className="row-value">
+                      {fmtKcal(sum(m.entries.map(entryNutrients)).kcal)}
+                      <small> kcal</small>
+                    </span>
+                  </button>
+                </SwipeRow>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {!q.trim() &&
           (recent.length ? (

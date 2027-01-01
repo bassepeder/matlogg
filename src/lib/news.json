@@ -20,6 +20,19 @@
     }
   },
   {
+    "id": 3,
+    "date": "2027-01-01",
+    "icon": "bookmark",
+    "title": {
+      "en": "Save a meal",
+      "nb": "Lagre et måltid"
+    },
+    "text": {
+      "en": "Do you eat the same breakfast most days? Tap the bookmark next to a meal in the diary, and log all of it with one tap next time.",
+      "nb": "Spiser du det samme til frokost de fleste dager? Trykk på bokmerket ved måltidet i dagboken, så fører du alt med ett trykk neste gang."
+    }
+  },
+  {
     "id": 2,
     "date": "2026-12-31",
     "icon": "plug",

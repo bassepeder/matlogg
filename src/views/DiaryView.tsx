@@ -7,6 +7,7 @@ import { FriendDay, PersonHead } from '../components/FriendDay';
 import { Icon } from '../components/Icon';
 import { BottomNav } from '../components/Layout';
 import { PeopleRow, PeopleSwipe, usePeople, type PersonChip } from '../components/People';
+import { SaveMealSheet } from '../components/SaveMealSheet';
 import { Summary } from '../components/Summary';
 import { SwipeRow } from '../components/SwipeRow';
 import { TrainingDay } from '../components/TrainingDay';
@@ -23,6 +24,7 @@ import { apiUrl } from '../lib/lookup';
 import { MFP_FOOD_ID } from '../lib/mfp';
 import { entryNutrients, fmt, fmtKcal, goalsOn, sum } from '../lib/nutrition';
 import { closeAndReplace, push, replace } from '../lib/router';
+import { findSaved } from '../lib/savedMeals';
 import { mealLabel, mealsOf, type Entry, type MealId } from '../lib/types';
 import { mealSignature, usualMeal, usualNames } from '../lib/usual';
 
@@ -164,6 +166,7 @@ export function DiaryView({ date }: { date: string }) {
     } catch {}
   };
 
+  const [saving, setSaving] = useState<MealId>();
   const [copied, setCopied] = useState<{ ids: number[]; meal: string } | null>(null);
   useEffect(() => {
     if (!copied) return;
@@ -315,13 +318,33 @@ export function DiaryView({ date }: { date: string }) {
             const thumb = (e: Entry) => (withImages ? { image: images?.get(e.foodId) } : undefined);
             // Don't offer the usual meal if yesterday's line already offers the same thing.
             const usual = list.length === 0 && history ? usualMeal(history, meal) : null;
+            const again = list.filter(canLogAgain);
+            const saved = findSaved(settings?.savedMeals ?? [], again);
             const showUsual = usual && mealSignature(usual.entries) !== mealSignature(sameAsYesterday);
             return (
               <section key={meal} className="card meal">
                 <div className="meal-head">
                   <h2>{mealLabel(meal, meals)}</h2>
                   <span className="muted">{list.length ? `${fmtKcal(mealTotals.kcal)} kcal` : ''}</span>
+                  {/* One food or recipe is just as quick to add from the search. */}
+                  {groupEntries(again).length > 1 && (
+                    <button
+                      className={`meal-save${saved ? ' on' : ''}`}
+                      aria-label={t(saved ? 'saved.edit' : 'saved.save')}
+                      onClick={() => setSaving(meal)}
+                    >
+                      <Icon name="bookmark" size={19} />
+                    </button>
+                  )}
                 </div>
+                {saving === meal && (
+                  <SaveMealSheet
+                    entries={again}
+                    saved={saved}
+                    suggestion={mealLabel(meal, meals)}
+                    onClose={() => setSaving(undefined)}
+                  />
+                )}
                 {list.length > 0 && (
                   <div className="meal-macros">
                     {(['protein', 'carbs', 'fat'] as const).map((k) => (

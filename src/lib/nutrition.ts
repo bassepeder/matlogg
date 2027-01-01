@@ -22,7 +22,7 @@ export function scale(per100: Nutrients, grams: number): Nutrients {
   return out;
 }
 
-export function entryNutrients(entry: Entry): Nutrients {
+export function entryNutrients(entry: Pick<Entry, 'per100' | 'grams'>): Nutrients {
   return scale(entry.per100, entry.grams);
 }
 

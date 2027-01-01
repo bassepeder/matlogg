@@ -164,6 +164,13 @@ export interface Friend {
   gone?: boolean;
 }
 
+// A meal to log again in one go.
+export interface SavedMeal {
+  id: string;
+  name: string;
+  entries: Omit<Entry, 'id' | 'date' | 'meal' | 'createdAt'>[];
+}
+
 export interface StorePrice {
   store: string;
   price: number;
@@ -210,6 +217,7 @@ export interface Settings {
   energyDiffs?: Record<string, number>;
   friends?: Friend[];
   shopping?: ShoppingItem[];
+  savedMeals?: SavedMeal[];
   diaryImages?: boolean;
   searchProcessing?: boolean;
   // Show nutrients that have a goal without opening the rest of the summary.

@@ -1,9 +1,11 @@
 import type { Entry, MealId } from './types';
 
-const key = (e: Entry) => `${e.foodId || 'x'}|${e.name}`;
+type Line = Pick<Entry, 'foodId' | 'name' | 'recipeName'>;
+
+const key = (e: Line) => `${e.foodId || 'x'}|${e.name}`;
 
 // Identifies a meal by its set of foods, whatever the amounts and order.
-export function mealSignature(entries: Entry[]): string {
+export function mealSignature(entries: Line[]): string {
   return [...new Set(entries.map(key))].sort().join('\n');
 }
 
@@ -35,7 +37,7 @@ export function usualMeal(history: Entry[], meal: MealId, minTimes = 3): UsualMe
   return { entries: [...byDay.get(best.latest)!].sort((a, b) => a.createdAt - b.createdAt), times: best.times };
 }
 
-export function usualNames(entries: Entry[], shown = 2): string {
+export function usualNames(entries: Line[], shown = 2): string {
   const names = [...new Set(entries.map((e) => e.recipeName ?? e.name).filter(Boolean))];
   return names.slice(0, shown).join(', ') + (names.length > shown ? ` +${names.length - shown}` : '');
 }
