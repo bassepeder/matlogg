@@ -10,7 +10,7 @@ import { db, newId } from '../lib/db';
 import { quantityLabel } from '../lib/entries';
 import { focusOnMount } from '../lib/focus';
 import { hasPicture } from '../lib/foodEmoji';
-import { useOnce } from '../lib/hooks';
+import { useOnce, useSettings } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { fmt, fmtKcal, parseNum, scale, toInput } from '../lib/nutrition';
 import { buildRecipeFood, rawWeight, recipeTotals, recipeWeight } from '../lib/recipe';
@@ -37,6 +37,7 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
   const once = useOnce();
   const [info, setInfo] = useState('');
   const [onList, setOnList] = useState(false);
+  const { shoppingTab } = useSettings();
 
   useEffect(() => {
     if (ready || !existing) return;
@@ -180,7 +181,7 @@ export function RecipeEditView({ id, query }: { id?: string; query: URLSearchPar
           <button className="add-link" onClick={() => setPicker({ mode: 'add' })}>
             <Icon name="plus" size={18} /> {t('recipe.addIngredient')}
           </button>
-          {ingredients.length > 0 && (
+          {shoppingTab && ingredients.length > 0 && (
             <button
               className="add-link secondary"
               disabled={onList}

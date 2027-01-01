@@ -49,6 +49,20 @@ export function AppearanceSettings({ settings }: { settings: Settings }) {
         />
       </div>
       <div className="settings-row">
+        <label htmlFor="shopping-tab">
+          {t('settings.shoppingTab')}
+          <small className="muted">{t('settings.shoppingTabHint')}</small>
+        </label>
+        <input
+          id="shopping-tab"
+          type="checkbox"
+          role="switch"
+          className="switch"
+          checked={!!settings.shoppingTab}
+          onChange={(e) => saveSettings({ shoppingTab: e.currentTarget.checked })}
+        />
+      </div>
+      <div className="settings-row">
         <label htmlFor="diary-images">
           {t('settings.diaryImages')}
           <small className="muted">{t('settings.diaryImagesHint')}</small>

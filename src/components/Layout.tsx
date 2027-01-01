@@ -1,9 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
+import { useSettings } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { fmt, fmtKcal } from '../lib/nutrition';
 import { back, replace } from '../lib/router';
-import type { Nutrients } from '../lib/types';
+import type { Nutrients, Settings } from '../lib/types';
 import { Icon, type IconName } from './Icon';
 
 export function TopBar({ title, onBack, right }: { title: ReactNode; onBack?: () => void; right?: ReactNode }) {
@@ -28,10 +29,14 @@ const TABS: { id: Tab; path: string; icon: IconName }[] = [
   { id: 'foods', path: '/foods', icon: 'foods' },
 ];
 
+export const shownTabs = ({ shoppingTab }: Pick<Settings, 'shoppingTab'>) =>
+  TABS.filter((tab) => tab.id !== 'shopping' || shoppingTab);
+
 export function BottomNav({ active }: { active: Tab }) {
+  const settings = useSettings();
   return (
     <nav className="bottom-nav" aria-label={t('nav.main')}>
-      {TABS.map((tab) => (
+      {shownTabs(settings).map((tab) => (
         <button
           key={tab.id}
           className={tab.id === active ? 'active' : ''}

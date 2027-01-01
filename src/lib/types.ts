@@ -220,6 +220,7 @@ export interface Settings {
   energyDiffs?: Record<string, number>;
   friends?: Friend[];
   shopping?: ShoppingItem[];
+  shoppingTab?: boolean;
   savedMeals?: SavedMeal[];
   diaryImages?: boolean;
   searchProcessing?: boolean;
